@@ -1,0 +1,96 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"stockflow/backend/internal/config"
+	"stockflow/backend/internal/database"
+	"stockflow/backend/internal/handler"
+	"stockflow/backend/internal/repository"
+	"stockflow/backend/internal/router"
+	"stockflow/backend/internal/service"
+)
+
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("gagal memuat konfigurasi: %v", err)
+	}
+
+	db, err := database.NewPostgresPool(cfg)
+	if err != nil {
+		log.Fatalf("gagal membuat koneksi ke database: %v", err)
+	}
+	defer db.Close()
+
+	log.Println("koneksi ke database berhasil")
+
+	jwtService, err := service.NewJWTService(
+		cfg.JWTSecret,
+		cfg.JWTExpiresIn,
+	)
+	if err != nil {
+		log.Fatalf("gagal membuat JWT service: %v", err)
+	}
+
+	userRepository := repository.NewUserRepository(db)
+	refreshTokenRepository := repository.NewRefreshTokenRepository(db)
+	refreshTokenService := service.NewRefreshTokenService()
+	authService := service.NewAuthService(
+		db,
+		userRepository,
+		refreshTokenRepository,
+		jwtService,
+		refreshTokenService,
+	)
+	authHandler := handler.NewAuthHandler(authService)
+
+	categoryRepository := repository.NewCategoryRepository(db)
+	categoryService := service.NewCategoryService(categoryRepository)
+	categoryHandler := handler.NewCategoryHandler(categoryService)
+
+	unitRepository := repository.NewUnitRepository(db)
+	unitService := service.NewUnitService(unitRepository)
+	unitHandler := handler.NewUnitHandler(unitService)
+
+	r := router.New(db, authHandler, jwtService, categoryHandler, unitHandler)
+
+	server := &http.Server{
+		Addr:              ":" + cfg.AppPort,
+		Handler:           r,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	go func() {
+		log.Printf("server berjalan di http://localhost:%s", cfg.AppPort)
+
+		if err := server.ListenAndServe(); err != nil &&
+			!errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("HTTP server error: %v", err)
+		}
+	}()
+
+	stop := make(chan os.Signal, 1)
+
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+
+	<-stop
+
+	log.Println("mematikan server...")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(ctx); err != nil {
+		log.Printf("gagal mematikan server: %v", err)
+	}
+
+	log.Println("server dimatikan")
+}
