@@ -16,6 +16,7 @@ func New(
 	categoryHandler *handler.CategoryHandler,
 	unitHandler *handler.UnitHandler,
 	productHandler *handler.ProductHandler,
+	warehouseHandler *handler.WarehouseHandler,
 ) *gin.Engine {
 	r := gin.New()
 
@@ -40,29 +41,32 @@ func New(
 		{
 			protected.GET("/auth/me", authHandler.Me)
 
-			// Categories - semua role yang sudah login boleh membaca.
-			protected.GET("/categories", categoryHandler.GetAll)
-			protected.GET("/categories/:id", categoryHandler.GetByID)
+			// Categories
+			categories := protected.Group("/categories")
+			{
+				categories.GET("", categoryHandler.GetAll)
+				categories.GET("/:id", categoryHandler.GetByID)
 
-			// Categories - hanya admin dan manager yang boleh mengubah.
-			protected.POST(
-				"/categories",
-				middleware.RequireRoles("admin", "manager"),
-				categoryHandler.Create,
-			)
+				categories.POST(
+					"",
+					middleware.RequireRoles("admin", "manager"),
+					categoryHandler.Create,
+				)
 
-			protected.PUT(
-				"/categories/:id",
-				middleware.RequireRoles("admin", "manager"),
-				categoryHandler.Update,
-			)
+				categories.PUT(
+					"/:id",
+					middleware.RequireRoles("admin", "manager"),
+					categoryHandler.Update,
+				)
 
-			protected.PATCH(
-				"/categories/:id/status",
-				middleware.RequireRoles("admin", "manager"),
-				categoryHandler.UpdateStatus,
-			)
+				categories.PATCH(
+					"/:id/status",
+					middleware.RequireRoles("admin", "manager"),
+					categoryHandler.UpdateStatus,
+				)
+			}
 
+			// Units
 			units := protected.Group("/units")
 			{
 				units.GET("", unitHandler.GetAll)
@@ -87,6 +91,7 @@ func New(
 				)
 			}
 
+			// Products
 			products := protected.Group("/products")
 			{
 				products.GET("", productHandler.GetAll)
@@ -110,6 +115,28 @@ func New(
 					productHandler.UpdateStatus,
 				)
 			}
+
+			// Warehouses
+			protected.GET("/warehouses", warehouseHandler.GetAll)
+			protected.GET("/warehouses/:id", warehouseHandler.GetByID)
+
+			protected.POST(
+				"/warehouses",
+				middleware.RequireRoles("admin", "manager"),
+				warehouseHandler.Create,
+			)
+
+			protected.PUT(
+				"/warehouses/:id",
+				middleware.RequireRoles("admin", "manager"),
+				warehouseHandler.Update,
+			)
+
+			protected.PATCH(
+				"/warehouses/:id/status",
+				middleware.RequireRoles("admin", "manager"),
+				warehouseHandler.UpdateStatus,
+			)
 		}
 	}
 

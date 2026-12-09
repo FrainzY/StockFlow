@@ -61,16 +61,26 @@ func main() {
 	unitHandler := handler.NewUnitHandler(unitService)
 
 	productRepository := repository.NewProductRepository(db)
-
 	productService := service.NewProductService(
 		productRepository,
 		categoryRepository,
 		unitRepository,
 	)
-
 	productHandler := handler.NewProductHandler(productService)
 
-	r := router.New(db, authHandler, jwtService, categoryHandler, unitHandler, productHandler)
+	warehouseRepository := repository.NewWarehouseRepository(db)
+	warehouseService := service.NewWarehouseService(warehouseRepository)
+	warehouseHandler := handler.NewWarehouseHandler(warehouseService)
+
+	r := router.New(
+		db,
+		authHandler,
+		jwtService,
+		categoryHandler,
+		unitHandler,
+		productHandler,
+		warehouseHandler,
+	)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.AppPort,
