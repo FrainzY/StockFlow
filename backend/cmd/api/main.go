@@ -60,7 +60,17 @@ func main() {
 	unitService := service.NewUnitService(unitRepository)
 	unitHandler := handler.NewUnitHandler(unitService)
 
-	r := router.New(db, authHandler, jwtService, categoryHandler, unitHandler)
+	productRepository := repository.NewProductRepository(db)
+
+	productService := service.NewProductService(
+		productRepository,
+		categoryRepository,
+		unitRepository,
+	)
+
+	productHandler := handler.NewProductHandler(productService)
+
+	r := router.New(db, authHandler, jwtService, categoryHandler, unitHandler, productHandler)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.AppPort,

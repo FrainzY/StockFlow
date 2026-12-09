@@ -15,6 +15,7 @@ func New(
 	jwtService *service.JWTService,
 	categoryHandler *handler.CategoryHandler,
 	unitHandler *handler.UnitHandler,
+	productHandler *handler.ProductHandler,
 ) *gin.Engine {
 	r := gin.New()
 
@@ -83,6 +84,30 @@ func New(
 					"/:id/status",
 					middleware.RequireRoles("admin", "manager"),
 					unitHandler.UpdateStatus,
+				)
+			}
+
+			products := protected.Group("/products")
+			{
+				products.GET("", productHandler.GetAll)
+				products.GET("/:id", productHandler.GetByID)
+
+				products.POST(
+					"",
+					middleware.RequireRoles("admin", "manager"),
+					productHandler.Create,
+				)
+
+				products.PUT(
+					"/:id",
+					middleware.RequireRoles("admin", "manager"),
+					productHandler.Update,
+				)
+
+				products.PATCH(
+					"/:id/status",
+					middleware.RequireRoles("admin", "manager"),
+					productHandler.UpdateStatus,
 				)
 			}
 		}
