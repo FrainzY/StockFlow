@@ -17,6 +17,7 @@ func New(
 	unitHandler *handler.UnitHandler,
 	productHandler *handler.ProductHandler,
 	warehouseHandler *handler.WarehouseHandler,
+	inventoryHandler *handler.InventoryHandler,
 ) *gin.Engine {
 	r := gin.New()
 
@@ -117,26 +118,38 @@ func New(
 			}
 
 			// Warehouses
-			protected.GET("/warehouses", warehouseHandler.GetAll)
-			protected.GET("/warehouses/:id", warehouseHandler.GetByID)
+			warehouses := protected.Group("/warehouses")
+			{
+				warehouses.GET("", warehouseHandler.GetAll)
+				warehouses.GET("/:id", warehouseHandler.GetByID)
 
-			protected.POST(
-				"/warehouses",
-				middleware.RequireRoles("admin", "manager"),
-				warehouseHandler.Create,
-			)
+				warehouses.POST(
+					"",
+					middleware.RequireRoles("admin", "manager"),
+					warehouseHandler.Create,
+				)
 
-			protected.PUT(
-				"/warehouses/:id",
-				middleware.RequireRoles("admin", "manager"),
-				warehouseHandler.Update,
-			)
+				warehouses.PUT(
+					"/:id",
+					middleware.RequireRoles("admin", "manager"),
+					warehouseHandler.Update,
+				)
 
-			protected.PATCH(
-				"/warehouses/:id/status",
-				middleware.RequireRoles("admin", "manager"),
-				warehouseHandler.UpdateStatus,
-			)
+				warehouses.PATCH(
+					"/:id/status",
+					middleware.RequireRoles("admin", "manager"),
+					warehouseHandler.UpdateStatus,
+				)
+			}
+
+			// Inventory
+			inventory := protected.Group("/inventory")
+			{
+				inventory.GET("", inventoryHandler.GetAll)
+				inventory.GET("/:id", inventoryHandler.GetByID)
+				inventory.GET("/product/:productId", inventoryHandler.GetByProductID)
+				inventory.GET("/warehouse/:warehouseId", inventoryHandler.GetByWarehouseID)
+			}
 		}
 	}
 
