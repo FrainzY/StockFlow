@@ -20,6 +20,7 @@ func New(
 	inventoryHandler *handler.InventoryHandler,
 	stockInHandler *handler.StockInHandler,
 	stockOutHandler *handler.StockOutHandler,
+	stockAdjustmentHandler *handler.StockAdjustmentHandler,
 ) *gin.Engine {
 	r := gin.New()
 
@@ -174,6 +175,19 @@ func New(
 					"",
 					middleware.RequireRoles("admin", "manager"),
 					stockOutHandler.Create,
+				)
+			}
+
+			// Stock Adjustment
+			adjustment := protected.Group("/stock-adjustments")
+			{
+				adjustment.GET("", stockAdjustmentHandler.GetAll)
+				adjustment.GET("/:id", stockAdjustmentHandler.GetByID)
+
+				adjustment.POST(
+					"",
+					middleware.RequireRoles("admin", "manager"),
+					stockAdjustmentHandler.Create,
 				)
 			}
 		}
