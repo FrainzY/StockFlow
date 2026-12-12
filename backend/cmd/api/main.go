@@ -80,6 +80,14 @@ func main() {
 	)
 	inventoryHandler := handler.NewInventoryHandler(inventoryService)
 
+	stockInRepository := repository.NewStockInRepository(db)
+	stockInService := service.NewStockInService(
+		stockInRepository,
+		productRepository,
+		warehouseRepository,
+	)
+	stockInHandler := handler.NewStockInHandler(stockInService)
+
 	r := router.New(
 		db,
 		authHandler,
@@ -89,6 +97,7 @@ func main() {
 		productHandler,
 		warehouseHandler,
 		inventoryHandler,
+		stockInHandler,
 	)
 
 	server := &http.Server{
