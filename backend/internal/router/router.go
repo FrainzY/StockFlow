@@ -19,6 +19,7 @@ func New(
 	warehouseHandler *handler.WarehouseHandler,
 	inventoryHandler *handler.InventoryHandler,
 	stockInHandler *handler.StockInHandler,
+	stockOutHandler *handler.StockOutHandler,
 ) *gin.Engine {
 	r := gin.New()
 
@@ -161,6 +162,18 @@ func New(
 					"",
 					middleware.RequireRoles("admin", "manager"),
 					stockInHandler.Create,
+				)
+			}
+
+			// Stock Out
+			stockOut := protected.Group("/stock-out")
+			{
+				stockOut.GET("", stockOutHandler.GetAll)
+				stockOut.GET("/:id", stockOutHandler.GetByID)
+				stockOut.POST(
+					"",
+					middleware.RequireRoles("admin", "manager"),
+					stockOutHandler.Create,
 				)
 			}
 		}

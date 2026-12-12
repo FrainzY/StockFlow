@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -22,7 +23,7 @@ type Inventory struct {
 	WarehouseCode string          `json:"warehouse_code"`
 	WarehouseName string          `json:"warehouse_name"`
 	Quantity      decimal.Decimal `json:"quantity"`
-	UpdatedAt     string          `json:"updated_at"`
+	UpdatedAt     time.Time       `json:"updated_at"`
 }
 
 type InventoryRepository struct {

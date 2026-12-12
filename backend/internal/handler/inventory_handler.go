@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -134,6 +135,8 @@ func (h *InventoryHandler) GetByProductID(c *gin.Context) {
 			})
 			return
 		}
+
+		log.Printf("ERROR GetProductId Inventory: %+v", err)
 
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
