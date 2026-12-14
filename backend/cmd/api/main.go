@@ -108,6 +108,18 @@ func main() {
 		stockAdjustmentService,
 	)
 
+	stockTransferRepository := repository.NewStockTransferRepository(db)
+
+	stockTransferService := service.NewStockTransferService(
+		stockTransferRepository,
+		productRepository,
+		warehouseRepository,
+	)
+
+	stockTransferHandler := handler.NewStockTransferHandler(
+		stockTransferService,
+	)
+
 	r := router.New(
 		db,
 		authHandler,
@@ -120,6 +132,7 @@ func main() {
 		stockInHandler,
 		stockOutHandler,
 		stockAdjustmentHandler,
+		stockTransferHandler,
 	)
 
 	server := &http.Server{

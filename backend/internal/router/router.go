@@ -21,6 +21,7 @@ func New(
 	stockInHandler *handler.StockInHandler,
 	stockOutHandler *handler.StockOutHandler,
 	stockAdjustmentHandler *handler.StockAdjustmentHandler,
+	stockTransferHandler *handler.StockTransferHandler,
 ) *gin.Engine {
 	r := gin.New()
 
@@ -188,6 +189,19 @@ func New(
 					"",
 					middleware.RequireRoles("admin", "manager"),
 					stockAdjustmentHandler.Create,
+				)
+			}
+
+			// Stock Transfer
+			transfer := protected.Group("/stock-transfers")
+			{
+				transfer.GET("", stockTransferHandler.GetAll)
+				transfer.GET("/:id", stockTransferHandler.GetByID)
+
+				transfer.POST(
+					"",
+					middleware.RequireRoles("admin", "manager"),
+					stockTransferHandler.Create,
 				)
 			}
 		}
