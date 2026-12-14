@@ -120,6 +120,10 @@ func main() {
 		stockTransferService,
 	)
 
+	dashboardRepository := repository.NewDashboardRepository(db)
+	dashboardService := service.NewDashboardService(dashboardRepository)
+	dashboardHandler := handler.NewDashboardHandler(dashboardService)
+
 	r := router.New(
 		db,
 		authHandler,
@@ -133,6 +137,7 @@ func main() {
 		stockOutHandler,
 		stockAdjustmentHandler,
 		stockTransferHandler,
+		dashboardHandler,
 	)
 
 	server := &http.Server{

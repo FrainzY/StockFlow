@@ -22,6 +22,7 @@ func New(
 	stockOutHandler *handler.StockOutHandler,
 	stockAdjustmentHandler *handler.StockAdjustmentHandler,
 	stockTransferHandler *handler.StockTransferHandler,
+	dashboardHandler *handler.DashboardHandler,
 ) *gin.Engine {
 	r := gin.New()
 
@@ -203,6 +204,14 @@ func New(
 					middleware.RequireRoles("admin", "manager"),
 					stockTransferHandler.Create,
 				)
+			}
+
+			// Dashboard
+			dashboard := protected.Group("/dashboard")
+			{
+				dashboard.GET("/summary", dashboardHandler.GetSummary)
+				dashboard.GET("/low-stock", dashboardHandler.GetLowStock)
+				dashboard.GET("/recent-transactions", dashboardHandler.GetRecentTransactions)
 			}
 		}
 	}
