@@ -1,29 +1,96 @@
-import { useNavigate } from "react-router-dom";
+import {
+    Package,
+    Warehouse,
+    Boxes,
+    AlertTriangle,
+} from "lucide-react";
 
-import { useAuth } from "../../auth/context/auth.context";
+import { useDashboardSummary } from "../hooks/useDashboardSummary";
+import StatCard from "./StatCard";
+import LowStockTable from "./LowStockTable";
 
 const DashboardPage = () => {
-    const navigate = useNavigate();
-    const { session, logout } = useAuth();
+    const {
+        data: summary,
+        isPending,
+        isError,
+        error,
+    } = useDashboardSummary();
 
-    const handleLogout = async () => {
-        await logout();
-        navigate("/login", { replace: true });
-    };
+    if (isPending) {
+        return (
+            <div className="flex min-h-64 items-center justify-center">
+                <p className="text-sm text-slate-500">
+                    Memuat data dashboard...
+                </p>
+            </div>
+        );
+    }
+
+    if (isError) {
+        return (
+            <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+                <p className="text-sm text-red-600">
+                    Gagal mengambil data dashboard: {error.message}
+                </p>
+            </div>
+        );
+    }
 
     return (
-        <div>
-            <h1>StockFlow Dashboard</h1>
+        <div className="space-y-6">
+            {/* Page Introduction */}
+            <div>
+                <h1 className="text-2xl font-bold text-slate-900">
+                    Dashboard Overview
+                </h1>
 
-            <h2>Informasi User</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                    Monitor your inventory performance and activities.
+                </p>
+            </div>
 
-            <p>Nama: {session?.user.name}</p>
-            <p>Email: {session?.user.email}</p>
-            <p>Role: {session?.user.role}</p>
+            {/* Statistics Cards */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                    title="Total Products"
+                    value={summary.total_products}
+                    description="Products registered in system"
+                    icon={Package}
+                    iconColor="text-blue-600"
+                    iconBackground="bg-blue-50"
+                />
 
-            <button onClick={handleLogout}>
-                Logout
-            </button>
+                <StatCard
+                    title="Total Warehouses"
+                    value={summary.total_warehouses}
+                    description="Active warehouse locations"
+                    icon={Warehouse}
+                    iconColor="text-violet-600"
+                    iconBackground="bg-violet-50"
+                />
+
+                <StatCard
+                    title="Total Stock"
+                    value={summary.total_stock}
+                    description="Total inventory quantity"
+                    icon={Boxes}
+                    iconColor="text-cyan-600"
+                    iconBackground="bg-cyan-50"
+                />
+
+                <StatCard
+                    title="Low Stock Products"
+                    value={summary.low_stock_products}
+                    description="Products requiring attention"
+                    icon={AlertTriangle}
+                    iconColor="text-amber-600"
+                    iconBackground="bg-amber-50"
+                />
+            </div>
+
+            {/* Low Stock Table */}
+            <LowStockTable />
         </div>
     );
 };

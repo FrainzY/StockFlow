@@ -99,16 +99,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     };
 
     return (
-    <AuthContext.Provider
-        value={{
-            session,
-            isAuthenticated: Boolean(session?.accessToken),
-            setSession,
-            logout,
-        }}
-    >
-        {children}
-    </AuthContext.Provider>
+        <AuthContext.Provider
+            value={{
+                session,
+                isAuthenticated: Boolean(session?.accessToken),
+                setSession,
+                logout,
+            }}
+        >
+            {children}
+        </AuthContext.Provider>
     );
 };
 
