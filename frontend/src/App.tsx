@@ -10,6 +10,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 
 import LoginPage from "./features/auth/components/LoginPage";
 import DashboardPage from "./features/dashboard/components/DashboardPage";
+import ProductsPage from "./features/products/components/ProductsPage";
 
 import MainLayout from "./components/layout/MainLayout";
 
@@ -32,6 +33,11 @@ function App() {
             <Route
               path="/dashboard"
               element={<DashboardPage />}
+            />
+
+            <Route
+              path="/products"
+              element={<ProductsPage />}
             />
           </Route>
         </Route>

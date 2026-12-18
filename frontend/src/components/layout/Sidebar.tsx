@@ -84,11 +84,11 @@ const Sidebar = () => {
                             to={item.path}
                             className={({ isActive }) =>
                                 `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
-                                isActive
-                                    ? "bg-blue-50 text-blue-700"
-                                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                                    isActive
+                                        ? "bg-blue-50 text-blue-700"
+                                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                                 }`
-                        }
+                            }
                         >
                             <Icon size={19} />
                             <span>{item.label}</span>

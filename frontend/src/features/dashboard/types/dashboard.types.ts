@@ -37,3 +37,15 @@ export interface DashboardListApiResponse<T> {
     data: T;
     pagination: DashboardPagination;
 }
+
+export interface RecentTransaction {
+    id: number;
+    transaction_number: string;
+    type: "IN" | "OUT" | "ADJUSTMENT" | "TRANSFER";
+    status: "POSTED";
+    source_warehouse: string;
+    destination_warehouse: string | null;
+    created_by: string;
+    reason: string;
+    created_at: string;
+}

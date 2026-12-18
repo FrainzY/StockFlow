@@ -1,11 +1,12 @@
 import api from "../../../lib/api";
 
 import type {
+    DashboardApiResponse,
     DashboardListApiResponse,
     DashboardPagination,
     DashboardSummary,
     LowStockProduct,
-    DashboardApiResponse,
+    RecentTransaction,
 } from "../types/dashboard.types";
 
 export const getDashboardSummary = async (): Promise<DashboardSummary> => {
@@ -26,6 +27,20 @@ export const getLowStockProducts = async (): Promise<{
 
     return {
         products: response.data.data,
+        pagination: response.data.pagination,
+    };
+};
+
+export const getRecentTransactions = async (): Promise<{
+    transactions: RecentTransaction[];
+    pagination: DashboardPagination;
+}> => {
+    const response = await api.get<
+        DashboardListApiResponse<RecentTransaction[]>
+    >("/dashboard/recent-transactions");
+
+    return {
+        transactions: response.data.data,
         pagination: response.data.pagination,
     };
 };

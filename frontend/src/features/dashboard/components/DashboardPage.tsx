@@ -8,6 +8,7 @@ import {
 import { useDashboardSummary } from "../hooks/useDashboardSummary";
 import StatCard from "./StatCard";
 import LowStockTable from "./LowStockTable";
+import RecentTransactions from "./RecentTransactions";
 
 const DashboardPage = () => {
     const {
@@ -91,6 +92,9 @@ const DashboardPage = () => {
 
             {/* Low Stock Table */}
             <LowStockTable />
+
+            {/* Recent Transactions */}
+            <RecentTransactions />
         </div>
     );
 };
