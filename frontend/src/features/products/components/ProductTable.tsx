@@ -8,8 +8,14 @@ import {
 } from "lucide-react";
 
 import { useProducts } from "../hooks/useProducts";
+import type { Product } from "../types/product.types";
+import { useUpdateProductStatus } from "../hooks/useUpdateProductStatus";
 
-const ProductTable = () => {
+interface ProductTableProps {
+    onEdit: (product: Product) => void;
+}
+
+const ProductTable = ({ onEdit }: ProductTableProps) => {
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
 
@@ -25,6 +31,28 @@ const ProductTable = () => {
         limit,
         search,
     });
+
+    const updateStatusMutation = useUpdateProductStatus();
+
+    const handleToggleStatus = (
+        productId: number,
+        isActive: boolean,
+    ) => {
+        const action = isActive ? "menonaktifkan" : "mengaktifkan";
+
+        const confirmed = window.confirm(
+            `Apakah Anda yakin ingin ${action} produk ini?`,
+        );
+
+        if (!confirmed) return;
+
+        updateStatusMutation.mutate({
+            id: productId,
+            payload: {
+                is_active: !isActive,
+            },
+        });
+    };
 
     const totalPages = Math.ceil(
         (data?.meta.total ?? 0) / limit
@@ -96,6 +124,7 @@ const ProductTable = () => {
                             <th className="px-5 py-3 font-medium">Unit ID</th>
                             <th className="px-5 py-3 font-medium">Minimum Stock</th>
                             <th className="px-5 py-3 font-medium">Status</th>
+                            <th className="px-5 py-3 font-medium">Action</th>
                         </tr>
                     </thead>
 
@@ -148,6 +177,38 @@ const ProductTable = () => {
                                             >
                                             {product.status}
                                         </span>
+                                    </td>
+
+                                    <td className="px-5 py-4">
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => onEdit(product)}
+                                                className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-600 hover:bg-blue-100"
+                                            >
+                                                Edit
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleToggleStatus(
+                                                        product.id,
+                                                        product.status.toLowerCase() === "active",
+                                                    )
+                                                }
+                                                disabled={updateStatusMutation.isPending}
+                                                className={`rounded-lg px-3 py-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 ${
+                                                    product.status.toLowerCase() === "active"
+                                                        ? "bg-red-50 text-red-600 hover:bg-red-100"
+                                                        : "bg-green-50 text-green-600 hover:bg-green-100"
+                                                }`}
+                                            >
+                                                {product.status.toLowerCase() === "active"
+                                                    ? "Deactivate"
+                                                    : "Activate"}
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             ))

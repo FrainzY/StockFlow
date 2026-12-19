@@ -5,7 +5,10 @@ import type {
     ProductApiResponse,
     ProductMeta,
     CreateProductRequest,
+    UpdateProductRequest,
 } from "../types/product.types";
+
+import type { UpdateProductStatusRequest } from "../types/product.types";
 
 export interface GetProductsParams {
     page?: number;
@@ -44,6 +47,28 @@ export const createProduct = async (
         message: string;
         data: Product;
     }>("/products", payload);
+
+    return response.data.data;
+};
+
+export const updateProduct = async (
+    id: number,
+    payload: UpdateProductRequest,
+): Promise<Product> => {
+    const response = await api.put<{
+        status: string;
+        message: string;
+        data: Product;
+    }>(`/products/${id}`, payload);
+
+    return response.data.data;
+};
+
+export const updateProductStatus = async (
+    id: number,
+    payload: UpdateProductStatusRequest,
+) => {
+    const response = await api.patch(`/products/${id}/status`, payload);
 
     return response.data.data;
 };

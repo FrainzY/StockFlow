@@ -1,10 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useCategories } from "../hooks/useCategories";
 import { useUnits } from "../hooks/useUnits";
 import { useCreateProduct } from "../hooks/useCreateProduct";
+import { useUpdateProduct } from "../hooks/useUpdateProduct"; 
+import type { Product } from "../types/product.types";
 
-const ProductForm = () => {
+interface ProductFormProps {
+    product?: Product | null;
+    onCancelEdit: () => void;
+}
+
+const ProductForm = ({
+    product = null,
+    onCancelEdit,
+}: ProductFormProps) => {
     const { data: categories, isPending: categoriesLoading } =
         useCategories();
 
@@ -12,6 +22,7 @@ const ProductForm = () => {
         useUnits();
 
     const createProductMutation = useCreateProduct();
+    const updateProductMutation = useUpdateProduct();
 
     const [formData, setFormData] = useState({
         sku: "",
@@ -21,6 +32,19 @@ const ProductForm = () => {
         unit_id: "",
         min_stock: "",
     });
+
+    useEffect(() => {
+        if (product) {
+            setFormData({
+                sku: product.sku,
+                name: product.name,
+                description: product.description,
+                category_id: String(product.category_id),
+                unit_id: String(product.unit_id),
+                min_stock: product.min_stock,
+            });
+        }
+    }, [product]);
 
     const handleChange = (
         e: React.ChangeEvent<
@@ -87,19 +111,39 @@ const ProductForm = () => {
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
-        if (!validateForm()) {
+        if (!validateForm()) return;
+
+        const payload = {
+            sku: formData.sku.trim(),
+            name: formData.name.trim(),
+            description: formData.description.trim(),
+            category_id: Number(formData.category_id),
+            unit_id: Number(formData.unit_id),
+            min_stock: Number(formData.min_stock),
+        };
+
+        if (product) {
+            updateProductMutation.mutate(
+                {
+                    id: product.id,
+                    payload,
+                },
+                {
+                    onSuccess: () => {
+                        alert("Product updated successfully!");
+                        onCancelEdit();
+                    },
+                    onError: () => {
+                        alert("Failed to update product. Please check your input.");
+                    },
+                },
+            );
+
             return;
         }
 
         createProductMutation.mutate(
-            {
-                sku: formData.sku.trim(),
-                name: formData.name.trim(),
-                description: formData.description.trim(),
-                category_id: Number(formData.category_id),
-                unit_id: Number(formData.unit_id),
-                min_stock: Number(formData.min_stock),
-            },
+            payload,
             {
                 onSuccess: () => {
                     alert("Product created successfully!");
@@ -122,8 +166,8 @@ const ProductForm = () => {
 
     return (
         <div className="rounded-xl border border-slate-200 bg-white p-6">
-            <h2 className="mb-6 text-lg font-semibold text-slate-900">
-                Add New Product
+            <h2 className="text-lg font-semibold text-slate-900">
+                {product ? "Edit Product" : "Add New Product"}
             </h2>
 
             <form 
@@ -268,14 +312,30 @@ const ProductForm = () => {
                 </div>
 
                 <div className="flex items-end">
+                    {product && (
+                        <button
+                            type="button"
+                            onClick={onCancelEdit}
+                            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                        >
+                            Cancel Edit
+                        </button>
+                    )}
+
                     <button
                         type="submit"
-                        disabled={createProductMutation.isPending}
+                        disabled={
+                            createProductMutation.isPending ||
+                            updateProductMutation.isPending
+                        }
                         className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {createProductMutation.isPending
+                        {createProductMutation.isPending ||
+                        updateProductMutation.isPending
                             ? "Saving..."
-                            : "Save Product"}
+                            : product
+                                ? "Update Product"
+                                : "Save Product"}
                     </button>
                 </div>
             </form>

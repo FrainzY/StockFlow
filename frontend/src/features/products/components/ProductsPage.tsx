@@ -1,7 +1,14 @@
+import { useState } from "react";
+
+import type { Product } from "../types/product.types";
+
 import ProductTable from "./ProductTable";
 import ProductForm from "./ProductForm";
 
 const ProductsPage = () => {
+    const [selectedProduct, setSelectedProduct] =
+        useState<Product | null>(null);
+
     return (
         <div className="space-y-6">
             <div>
@@ -14,9 +21,12 @@ const ProductsPage = () => {
                 </p>
             </div>
 
-            <ProductForm />
+            <ProductForm
+                product={selectedProduct}
+                onCancelEdit={() => setSelectedProduct(null)}
+            />
 
-            <ProductTable />
+            <ProductTable onEdit={setSelectedProduct} />
         </div>
     );
 };
