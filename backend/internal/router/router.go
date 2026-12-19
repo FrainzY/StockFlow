@@ -24,6 +24,7 @@ func New(
 	stockAdjustmentHandler *handler.StockAdjustmentHandler,
 	stockTransferHandler *handler.StockTransferHandler,
 	dashboardHandler *handler.DashboardHandler,
+	transactionHandler *handler.TransactionHandler,
 ) *gin.Engine {
 	r := gin.New()
 
@@ -236,6 +237,12 @@ func New(
 				dashboard.GET("/summary", dashboardHandler.GetSummary)
 				dashboard.GET("/low-stock", dashboardHandler.GetLowStock)
 				dashboard.GET("/recent-transactions", dashboardHandler.GetRecentTransactions)
+			}
+
+			// Transactions
+			transactions := protected.Group("/transactions")
+			{
+				transactions.GET("", transactionHandler.GetAll)
 			}
 		}
 	}

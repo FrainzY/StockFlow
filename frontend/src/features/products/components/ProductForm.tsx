@@ -16,8 +16,12 @@ const ProductForm = ({
     product = null,
     onCancelEdit,
 }: ProductFormProps) => {
-    const { data: categories, isPending: categoriesLoading } =
-        useCategories();
+    const {
+        data: categoriesResponse,
+        isPending: categoriesLoading,
+    } = useCategories();
+
+    const categories = categoriesResponse?.data ?? [];
 
     const { data: units, isPending: unitsLoading } =
         useUnits();
@@ -261,7 +265,7 @@ const ProductForm = ({
                                 <option value="">Select category</option>
 
                                 {categories
-                                    ?.filter((category) => category.is_active)
+                                    .filter((category) => category.is_active)
                                     .map((category) => (
                                         <option
                                             key={category.id}

@@ -17,6 +17,7 @@ import MainLayout from "./components/layout/MainLayout";
 import UnitsPage from "./features/units/pages/UnitsPage";
 import WarehousesPage from "./features/warehouses/pages/WarehousesPage";
 import InventoryPage from "./features/inventory/pages/InventoryPage";
+import TransactionsPage from "./features/stock-transactions/pages/TransactionsPage";
 
 function App() {
   return (
@@ -62,6 +63,11 @@ function App() {
             <Route
               path="/inventory"
               element={<InventoryPage />}
+            />
+            
+            <Route
+              path="/transactions"
+              element={<TransactionsPage />}
             />
           </Route>
         </Route>

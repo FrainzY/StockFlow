@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import { Package } from "lucide-react";
@@ -46,8 +47,6 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
 
         if (!confirmed) return;
 
-        console.log("isActive", isActive);
-
         updateStatusMutation.mutate({
             id: productId,
             payload: {
@@ -56,34 +55,15 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
         });
     };
 
-    const totalPages = Math.ceil(
-        (data?.meta.total ?? 0) / limit
-    );
+    const products = data?.products ?? [];
+    const total = data?.meta.total ?? 0;
 
-    if (isPending) {
-        return (
-            <div className="rounded-xl border border-slate-200 bg-white p-6">
-                <p className="text-sm text-slate-500">
-                    Memuat data produk...
-                </p>
-            </div>
-        );
-    }
-
-    if (isError) {
-        return (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-                <p className="text-sm text-red-600">
-                    Gagal mengambil data produk: {error.message}
-                </p>
-            </div>
-        );
-    }
+    const totalPages = Math.ceil(total / limit);
 
     return (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             {/* Search */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="border-b border-slate-200 p-4">
                 <SearchInput
                     value={search}
                     onChange={(value) => {
@@ -94,7 +74,7 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                 />
             </div>
 
-            {/* Product Table */}
+            {/* Product Table Header */}
             <div className="flex items-center gap-2 border-b border-slate-200 p-5">
                 <Package size={20} className="text-blue-600" />
 
@@ -109,6 +89,7 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                 </div>
             </div>
 
+            {/* Product Table */}
             <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 text-xs uppercase text-slate-500">
@@ -124,71 +105,111 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                     </thead>
 
                     <tbody className="divide-y divide-slate-100">
-                        {data.products.length === 0 ? (
+                        {isPending ? (
                             <tr>
                                 <td
                                     colSpan={7}
                                     className="px-5 py-8 text-center text-slate-500"
                                 >
-                                    Belum ada produk terdaftar.
+                                    Memuat data produk...
+                                </td>
+                            </tr>
+                        ) : isError ? (
+                            <tr>
+                                <td
+                                    colSpan={7}
+                                    className="px-5 py-8 text-center text-red-600"
+                                >
+                                    Gagal mengambil data produk: {error.message}
+                                </td>
+                            </tr>
+                        ) : products.length === 0 ? (
+                            <tr>
+                                <td colSpan={7} className="p-10 text-center">
+                                    <Package
+                                        size={36}
+                                        className="mx-auto mb-3 text-slate-300"
+                                    />
+
+                                    <p className="font-medium text-slate-700">
+                                        Produk tidak ditemukan
+                                    </p>
+
+                                    <p className="mt-1 text-sm text-slate-500">
+                                        Coba gunakan kata kunci pencarian lain.
+                                    </p>
                                 </td>
                             </tr>
                         ) : (
-                            data.products.map((product) => (
-                                <tr key={product.id}>
-                                    <td className="px-5 py-4">
-                                        <p className="font-medium text-slate-800">
-                                            {product.name}
-                                        </p>
+                            products.map((product) => {
+                                const isActive =
+                                    product.status.toLowerCase() === "active";
 
-                                        <p className="text-xs text-slate-500">
-                                            {product.description || "-"}
-                                        </p>
-                                    </td>
+                                return (
+                                    <tr key={product.id}>
+                                        <td className="px-5 py-4">
+                                            <p className="font-medium text-slate-800">
+                                                {product.name}
+                                            </p>
 
-                                    <td className="px-5 py-4 text-slate-600">
-                                        {product.sku}
-                                    </td>
+                                            <p className="text-xs text-slate-500">
+                                                {product.description || "-"}
+                                            </p>
+                                        </td>
 
-                                    <td className="px-5 py-4 text-slate-600">
-                                        {product.category_id}
-                                    </td>
+                                        <td className="px-5 py-4 text-slate-600">
+                                            {product.sku}
+                                        </td>
 
-                                    <td className="px-5 py-4 text-slate-600">
-                                        {product.unit_id}
-                                    </td>
+                                        <td className="px-5 py-4 text-slate-600">
+                                            {product.category_id}
+                                        </td>
 
-                                    <td className="px-5 py-4 text-slate-600">
-                                        {product.min_stock}
-                                    </td>
+                                        <td className="px-5 py-4 text-slate-600">
+                                            {product.unit_id}
+                                        </td>
 
-                                    <td className="px-5 py-4">
-                                        <StatusBadge
-                                            isActive={product.status.toLowerCase() === "active"}
-                                        />
-                                    </td>
+                                        <td className="px-5 py-4 text-slate-600">
+                                            {product.min_stock}
+                                        </td>
 
-                                    <td className="px-5 py-4">
-                                        <ActionButtons
-                                            onEdit={() => onEdit(product)}
-                                            onToggleStatus={() =>
-                                                handleToggleStatus(
-                                                    product.id,
-                                                    product.status.toLowerCase() === "active",
-                                                )
-                                            }
-                                            isActive={product.status.toLowerCase() === "active"}
-                                            isPending={updateStatusMutation.isPending}
-                                        />
-                                    </td>
-                                </tr>
-                            ))
+                                        <td className="px-5 py-4">
+                                            <StatusBadge
+                                                isActive={isActive}
+                                            />
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <ActionButtons
+                                                onEdit={() => onEdit(product)}
+                                                onToggleStatus={() =>
+                                                    handleToggleStatus(
+                                                        product.id,
+                                                        isActive,
+                                                    )
+                                                }
+                                                isActive={isActive}
+                                                isPending={
+                                                    updateStatusMutation.isPending
+                                                }
+                                            />
+                                        </td>
+                                    </tr>
+                                );
+                            })
                         )}
                     </tbody>
                 </table>
             </div>
 
+            {/* Pagination */}
             <div className="border-t border-slate-200">
+                <div className="px-5 pt-4">
+                    <p className="text-sm text-slate-500">
+                        Total: {total} products
+                    </p>
+                </div>
+
                 <Pagination
                     currentPage={page}
                     totalPages={Math.max(totalPages, 1)}

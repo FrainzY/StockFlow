@@ -5,6 +5,12 @@ export interface Category {
     is_active: boolean;
 }
 
+export interface CategoryParams {
+    page?: number;
+    limit?: number;
+    search?: string;
+}
+
 export interface CategoryApiResponse {
     status: string;
     data: Category[];

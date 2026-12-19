@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, Package } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useCategories } from "../hooks/useCategories";
@@ -40,6 +40,7 @@ const CategoriesPage = () => {
         });
     };
 
+    // Debounce pencarian agar API tidak dipanggil setiap kali mengetik.
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(search);
@@ -61,18 +62,6 @@ const CategoriesPage = () => {
         limit,
         search: debouncedSearch,
     });
-
-    if (isLoading) {
-        return <div className="p-6">Loading categories...</div>;
-    }
-
-    if (isError) {
-        return (
-            <div className="p-6 text-red-600">
-                Failed to load categories: {error.message}
-            </div>
-        );
-    }
 
     const categories = data?.data ?? [];
     const total = data?.meta.total ?? 0;
@@ -110,6 +99,7 @@ const CategoriesPage = () => {
                 />
             </div>
 
+            {/* Category Table */}
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
@@ -124,7 +114,42 @@ const CategoriesPage = () => {
                         </thead>
 
                         <tbody className="divide-y divide-slate-100">
-                            {categories.length > 0 ? (
+                            {isLoading ? (
+                                <tr>
+                                    <td
+                                        colSpan={5}
+                                        className="px-6 py-10 text-center text-slate-500"
+                                    >
+                                        Loading categories...
+                                    </td>
+                                </tr>
+                            ) : isError ? (
+                                <tr>
+                                    <td
+                                        colSpan={5}
+                                        className="px-6 py-10 text-center text-red-600"
+                                    >
+                                        Failed to load categories: {error.message}
+                                    </td>
+                                </tr>
+                            ) : categories.length === 0 ? (
+                                <tr>
+                                    <td colSpan={5} className="p-10 text-center">
+                                        <Package
+                                            size={36}
+                                            className="mx-auto mb-3 text-slate-300"
+                                        />
+
+                                        <p className="font-medium text-slate-700">
+                                            Category tidak ditemukan
+                                        </p>
+
+                                        <p className="mt-1 text-sm text-slate-500">
+                                            Coba gunakan kata kunci pencarian lain.
+                                        </p>
+                                    </td>
+                                </tr>
+                            ) : (
                                 categories.map((category, index) => (
                                     <tr key={category.id}>
                                         <td className="px-6 py-4 text-slate-500">
@@ -140,12 +165,16 @@ const CategoriesPage = () => {
                                         </td>
 
                                         <td className="px-6 py-4">
-                                            <StatusBadge isActive={category.is_active} />
+                                            <StatusBadge
+                                                isActive={category.is_active}
+                                            />
                                         </td>
 
                                         <td className="px-6 py-4">
                                             <ActionButtons
-                                                onEdit={() => setSelectedCategory(category)}
+                                                onEdit={() =>
+                                                    setSelectedCategory(category)
+                                                }
                                                 onToggleStatus={() =>
                                                     handleToggleStatus(
                                                         category.id,
@@ -153,25 +182,19 @@ const CategoriesPage = () => {
                                                     )
                                                 }
                                                 isActive={category.is_active}
-                                                isPending={updateCategoryStatusMutation.isPending}
+                                                isPending={
+                                                    updateCategoryStatusMutation.isPending
+                                                }
                                             />
                                         </td>
                                     </tr>
                                 ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={5}
-                                        className="px-6 py-10 text-center text-slate-500"
-                                    >
-                                        No categories found.
-                                    </td>
-                                </tr>
                             )}
                         </tbody>
                     </table>
                 </div>
 
+                {/* Pagination */}
                 <div className="border-t border-slate-200">
                     <div className="px-6 pt-4">
                         <p className="text-sm text-slate-500">
@@ -187,12 +210,14 @@ const CategoriesPage = () => {
                 </div>
             </div>
 
+            {/* Add Category Modal */}
             {isModalOpen && (
                 <CategoryFormModal
                     onClose={() => setIsModalOpen(false)}
                 />
             )}
 
+            {/* Edit Category Modal */}
             {selectedCategory && (
                 <CategoryFormModal
                     category={selectedCategory}

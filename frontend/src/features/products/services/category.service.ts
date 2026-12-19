@@ -1,20 +1,19 @@
 import api from "../../../lib/api";
 
 import type {
-    Category,
     CategoryApiResponse,
-    } from "../types/category.types";
+    CategoryParams,
+} from "../types/category.types";
 
-export const getCategories = async (): Promise<Category[]> => {
+export const getCategories = async (
+    params: CategoryParams = {},
+): Promise<CategoryApiResponse> => {
     const response = await api.get<CategoryApiResponse>(
         "/categories",
         {
-            params: {
-                page: 1,
-                limit: 100,
-            },
+            params,
         },
     );
 
-    return response.data.data;
+    return response.data;
 };
