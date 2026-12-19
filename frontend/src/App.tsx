@@ -11,8 +11,12 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import LoginPage from "./features/auth/components/LoginPage";
 import DashboardPage from "./features/dashboard/components/DashboardPage";
 import ProductsPage from "./features/products/components/ProductsPage";
+import CategoriesPage from "./features/categories/pages/CategoriesPage";
 
 import MainLayout from "./components/layout/MainLayout";
+import UnitsPage from "./features/units/pages/UnitsPage";
+import WarehousesPage from "./features/warehouses/pages/WarehousesPage";
+import InventoryPage from "./features/inventory/pages/InventoryPage";
 
 function App() {
   return (
@@ -38,6 +42,26 @@ function App() {
             <Route
               path="/products"
               element={<ProductsPage />}
+            />
+
+            <Route
+              path="/categories"
+              element={<CategoriesPage />}
+            />
+
+            <Route
+              path="/units"
+              element={<UnitsPage />}
+            />
+
+            <Route
+              path="/warehouses"
+              element={<WarehousesPage />}
+            />
+            
+            <Route
+              path="/inventory"
+              element={<InventoryPage />}
             />
           </Route>
         </Route>

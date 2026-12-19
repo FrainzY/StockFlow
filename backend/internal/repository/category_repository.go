@@ -28,13 +28,18 @@ func (r *CategoryRepository) FindAll(
 	ctx context.Context,
 	limit,
 	offset int,
+	search string,
 ) ([]Category, int64, error) {
+	searchPattern := "%" + search + "%"
+
 	rows, err := r.db.Query(ctx, `
-		SELECT id, name, COALESCE(description, ''), is_active
-		FROM categories
-		ORDER BY id DESC
-		LIMIT $1 OFFSET $2
-	`, limit, offset)
+        SELECT id, name, COALESCE(description, ''), is_active
+        FROM categories
+        WHERE name ILIKE $1
+            OR COALESCE(description, '') ILIKE $1
+        ORDER BY id DESC
+        LIMIT $2 OFFSET $3
+    `, searchPattern, limit, offset)
 
 	if err != nil {
 		return nil, 0, err
@@ -64,9 +69,14 @@ func (r *CategoryRepository) FindAll(
 	}
 
 	var total int64
+
 	err = r.db.QueryRow(ctx, `
-		SELECT COUNT(*) FROM categories
-	`).Scan(&total)
+        SELECT COUNT(*)
+        FROM categories
+        WHERE name ILIKE $1
+            OR COALESCE(description, '') ILIKE $1
+    `, searchPattern).Scan(&total)
+
 	if err != nil {
 		return nil, 0, err
 	}

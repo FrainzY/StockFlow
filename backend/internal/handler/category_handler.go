@@ -55,10 +55,13 @@ func (h *CategoryHandler) GetAll(c *gin.Context) {
 		return
 	}
 
+	search := c.Query("search")
+
 	categories, total, err := h.categoryService.GetAll(
 		c.Request.Context(),
 		page,
 		limit,
+		search,
 	)
 	if err != nil {
 		h.handleError(c, err)

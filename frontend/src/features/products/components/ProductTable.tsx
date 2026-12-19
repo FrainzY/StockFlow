@@ -1,15 +1,15 @@
 import { useState } from "react";
 
-import {
-    Package,
-    Search,
-    ChevronLeft,
-    ChevronRight,
-} from "lucide-react";
+import { Package } from "lucide-react";
 
 import { useProducts } from "../hooks/useProducts";
 import type { Product } from "../types/product.types";
 import { useUpdateProductStatus } from "../hooks/useUpdateProductStatus";
+
+import ActionButtons from "../../../shared/components/ActionButtons";
+import StatusBadge from "../../../shared/components/StatusBadge";
+import Pagination from "../../../shared/components/Pagination";
+import SearchInput from "../../../shared/components/SearchInput";
 
 interface ProductTableProps {
     onEdit: (product: Product) => void;
@@ -46,6 +46,8 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
 
         if (!confirmed) return;
 
+        console.log("isActive", isActive);
+
         updateStatusMutation.mutate({
             id: productId,
             payload: {
@@ -80,26 +82,19 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
 
     return (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="mb-4 flex items-center gap-3">
-                <div className="relative w-full max-w-sm">
-                    <Search
-                        size={18}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    />
-
-                    <input
-                        type="text"
-                        placeholder="Search products..."
-                        value={search}
-                        onChange={(e) => {
-                            setSearch(e.target.value);
-                            setPage(1);
-                        }}
-                        className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm outline-none focus:border-blue-500"
-                    />
-                </div>
+            {/* Search */}
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <SearchInput
+                    value={search}
+                    onChange={(value) => {
+                        setSearch(value);
+                        setPage(1);
+                    }}
+                    placeholder="Cari produk..."
+                />
             </div>
 
+            {/* Product Table */}
             <div className="flex items-center gap-2 border-b border-slate-200 p-5">
                 <Package size={20} className="text-blue-600" />
 
@@ -132,7 +127,7 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                         {data.products.length === 0 ? (
                             <tr>
                                 <td
-                                    colSpan={6}
+                                    colSpan={7}
                                     className="px-5 py-8 text-center text-slate-500"
                                 >
                                     Belum ada produk terdaftar.
@@ -168,47 +163,23 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                                     </td>
 
                                     <td className="px-5 py-4">
-                                            <span
-                                                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                                                    product.status.toLowerCase() === "active"
-                                                    ? "bg-green-50 text-green-600"
-                                                    : "bg-slate-100 text-slate-600"
-                                                }`}
-                                            >
-                                            {product.status}
-                                        </span>
+                                        <StatusBadge
+                                            isActive={product.status.toLowerCase() === "active"}
+                                        />
                                     </td>
 
                                     <td className="px-5 py-4">
-                                        <div className="flex items-center gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => onEdit(product)}
-                                                className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-600 hover:bg-blue-100"
-                                            >
-                                                Edit
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    handleToggleStatus(
-                                                        product.id,
-                                                        product.status.toLowerCase() === "active",
-                                                    )
-                                                }
-                                                disabled={updateStatusMutation.isPending}
-                                                className={`rounded-lg px-3 py-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 ${
-                                                    product.status.toLowerCase() === "active"
-                                                        ? "bg-red-50 text-red-600 hover:bg-red-100"
-                                                        : "bg-green-50 text-green-600 hover:bg-green-100"
-                                                }`}
-                                            >
-                                                {product.status.toLowerCase() === "active"
-                                                    ? "Deactivate"
-                                                    : "Activate"}
-                                            </button>
-                                        </div>
+                                        <ActionButtons
+                                            onEdit={() => onEdit(product)}
+                                            onToggleStatus={() =>
+                                                handleToggleStatus(
+                                                    product.id,
+                                                    product.status.toLowerCase() === "active",
+                                                )
+                                            }
+                                            isActive={product.status.toLowerCase() === "active"}
+                                            isPending={updateStatusMutation.isPending}
+                                        />
                                     </td>
                                 </tr>
                             ))
@@ -217,30 +188,12 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                 </table>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3">
-                <p className="text-xs text-slate-500">
-                    Page {page} of {Math.max(totalPages, 1)}
-                </p>
-
-                <div className="flex items-center gap-2">
-                    <button
-                        type="button"
-                        disabled={page <= 1}
-                        onClick={() => setPage((current) => current - 1)}
-                        className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                        <ChevronLeft size={16} />
-                    </button>
-
-                    <button
-                        type="button"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((current) => current + 1)}
-                        className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                        <ChevronRight size={16} />
-                    </button>
-                </div>
+            <div className="border-t border-slate-200">
+                <Pagination
+                    currentPage={page}
+                    totalPages={Math.max(totalPages, 1)}
+                    onPageChange={setPage}
+                />
             </div>
         </div>
     );

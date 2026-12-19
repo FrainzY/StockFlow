@@ -1,0 +1,184 @@
+
+import { X, Package } from "lucide-react";
+
+import { useInventoryByProductId } from "../hooks/useInventory";
+
+interface InventoryDetailModalProps {
+    productId: number;
+    onClose: () => void;
+}
+
+const InventoryDetailModal = ({
+    productId,
+    onClose,
+}: InventoryDetailModalProps) => {
+    const { data, isLoading, isError } =
+        useInventoryByProductId(productId);
+
+    const inventories = data?.data ?? [];
+
+    const totalStock = inventories.reduce(
+        (total, inventory) => total + Number(inventory.quantity),
+        0,
+    );
+
+    const firstInventory = inventories[0];
+
+    const isLowStock = (quantity: string, minStock: string) =>
+        Number(quantity) <= Number(minStock);
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="w-full max-w-2xl rounded-xl bg-white shadow-xl">
+                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                    <div>
+                        <h2 className="text-lg font-semibold text-slate-800">
+                            Detail Inventory
+                        </h2>
+                        <p className="mt-1 text-sm text-slate-500">
+                            Distribusi stok produk di setiap warehouse.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                    >
+                        <X size={20} />
+                    </button>
+                </div>
+
+                <div className="space-y-5 p-6">
+                    {isLoading ? (
+                        <div className="py-10 text-center text-sm text-slate-500">
+                            Memuat detail inventory...
+                        </div>
+                    ) : isError ? (
+                        <div className="py-10 text-center text-sm text-red-500">
+                            Gagal mengambil detail inventory.
+                        </div>
+                    ) : inventories.length === 0 ? (
+                        <div className="py-10 text-center">
+                            <Package
+                                size={36}
+                                className="mx-auto mb-3 text-slate-300"
+                            />
+                            <p className="font-medium text-slate-700">
+                                Inventory tidak ditemukan
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="rounded-lg bg-slate-50 p-4">
+                                <p className="text-xs font-medium uppercase text-slate-500">
+                                    Informasi Produk
+                                </p>
+
+                                <h3 className="mt-2 font-semibold text-slate-800">
+                                    {firstInventory.product_name}
+                                </h3>
+
+                                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+                                    <span>
+                                        SKU: {firstInventory.product_sku}
+                                    </span>
+                                    <span>
+                                        Kategori: {firstInventory.category_name}
+                                    </span>
+                                    <span>
+                                        Satuan: {firstInventory.unit_name}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
+                                <p className="text-sm text-blue-600">
+                                    Total Stok di Seluruh Warehouse
+                                </p>
+
+                                <p className="mt-1 text-2xl font-bold text-blue-700">
+                                    {totalStock.toLocaleString("id-ID")}{" "}
+                                    {firstInventory.unit_symbol}
+                                </p>
+                            </div>
+
+                            <div>
+                                <h3 className="mb-3 font-semibold text-slate-800">
+                                    Distribusi Stok
+                                </h3>
+
+                                <div className="space-y-3">
+                                    {inventories.map((inventory) => {
+                                        const lowStock = isLowStock(
+                                            inventory.quantity,
+                                            inventory.min_stock,
+                                        );
+
+                                        return (
+                                            <div
+                                                key={inventory.id}
+                                                className="rounded-lg border border-slate-200 p-4"
+                                            >
+                                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                                    <div>
+                                                        <p className="font-medium text-slate-800">
+                                                            {inventory.warehouse_name}
+                                                        </p>
+
+                                                        <p className="mt-1 text-xs text-slate-500">
+                                                            {inventory.warehouse_code}
+                                                        </p>
+                                                    </div>
+
+                                                    <div className="sm:text-right">
+                                                        <p className="text-lg font-semibold text-slate-800">
+                                                            {Number(inventory.quantity).toLocaleString("id-ID")}{" "}
+                                                            {inventory.unit_symbol}
+                                                        </p>
+
+                                                        <span
+                                                            className={`mt-1 inline-block rounded-full px-3 py-1 text-xs font-medium ${
+                                                                lowStock
+                                                                    ? "bg-red-100 text-red-700"
+                                                                    : "bg-green-100 text-green-700"
+                                                            }`}
+                                                        >
+                                                            {lowStock
+                                                                ? "Low Stock"
+                                                                : "Normal"}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="mt-3 border-t border-slate-100 pt-3">
+                                                    <p className="text-xs text-slate-500">
+                                                        Minimum stok:{" "}
+                                                        {Number(inventory.min_stock).toLocaleString("id-ID")}{" "}
+                                                        {inventory.unit_symbol}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </div>
+
+                <div className="flex justify-end border-t border-slate-200 px-6 py-4">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default InventoryDetailModal;

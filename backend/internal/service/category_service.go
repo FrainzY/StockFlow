@@ -32,14 +32,22 @@ func NewCategoryService(
 func (s *CategoryService) GetAll(
 	ctx context.Context,
 	page, limit int,
+	search string,
 ) ([]repository.Category, int64, error) {
 	if page < 1 || limit < 1 || limit > 100 {
 		return nil, 0, ErrInvalidPagination
 	}
 
+	search = strings.TrimSpace(search)
+
 	offset := (page - 1) * limit
 
-	return s.categoryRepository.FindAll(ctx, limit, offset)
+	return s.categoryRepository.FindAll(
+		ctx,
+		limit,
+		offset,
+		search,
+	)
 }
 
 func (s *CategoryService) GetByID(
