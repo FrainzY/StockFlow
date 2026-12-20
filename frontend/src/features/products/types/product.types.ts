@@ -1,3 +1,5 @@
+export type ProductStatus = "active" | "inactive";
+
 export interface Product {
     id: number;
     sku: string;
@@ -6,7 +8,7 @@ export interface Product {
     category_id: number;
     unit_id: number;
     min_stock: string;
-    status: string;
+    status: ProductStatus;
 }
 
 export interface ProductMeta {

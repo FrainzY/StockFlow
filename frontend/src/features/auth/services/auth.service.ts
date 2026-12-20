@@ -4,7 +4,7 @@ import type {
     AuthApiResponse,
     LoginRequest,
     LoginResponse,
-} from "../types/auth.types"
+} from "../types/auth.types";
 
 export const login = async (
     payload: LoginRequest,

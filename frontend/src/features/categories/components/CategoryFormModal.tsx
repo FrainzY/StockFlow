@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import {
@@ -7,6 +6,7 @@ import {
 } from "../hooks/useCategoryMutations";
 
 import type { Category } from "../types/category.types";
+import { useToast } from "../../../shared/hooks/useToast";
 
 interface CategoryFormModalProps {
     onClose: () => void;
@@ -17,6 +17,7 @@ const CategoryFormModal = ({
     onClose,
     category,
 }: CategoryFormModalProps) => {
+    const { showToast } = useToast();
     const isEditMode = Boolean(category);
 
     const [name, setName] = useState("");
@@ -39,7 +40,7 @@ const CategoryFormModal = ({
         }
     }, [category]);
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         const trimmedName = name.trim();
@@ -56,48 +57,46 @@ const CategoryFormModal = ({
             description: description.trim(),
         };
 
-        if (category) {
-            updateMutation.mutate(
-                {
+        try {
+            if (category) {
+                await updateMutation.mutateAsync({
                     id: category.id,
                     payload,
-                },
-                {
-                    onSuccess: onClose,
-                    onError: (error) => {
-                        const responseError = error as {
-                            response?: {
-                                data?: {
-                                    message?: string;
-                                };
-                            };
-                        };
+                });
 
-                        setValidationError(
-                            responseError.response?.data?.message ??
-                            "Failed to update category."
-                        );
-                    },
-                }
-            );
-        } else {
-            createMutation.mutate(payload, {
-                onSuccess: onClose,
-                onError: (error) => {
-                    const responseError = error as {
-                        response?: {
-                            data?: {
-                                message?: string;
-                            };
-                        };
+                showToast(
+                    "Category berhasil diperbarui.",
+                    "success",
+                );
+            } else {
+                await createMutation.mutateAsync(payload);
+
+                showToast(
+                    "Category berhasil ditambahkan.",
+                    "success",
+                );
+            }
+
+            onClose();
+        } catch (error) {
+            console.error("Gagal menyimpan category:", error);
+
+            const responseError = error as {
+                response?: {
+                    data?: {
+                        message?: string;
                     };
+                };
+            };
 
-                    setValidationError(
-                        responseError.response?.data?.message ??
-                        "Failed to create category."
-                    );
-                },
-            });
+            const message =
+                responseError.response?.data?.message ??
+                (category
+                    ? "Gagal memperbarui category."
+                    : "Gagal menambahkan category.");
+
+            setValidationError(message);
+            showToast(message, "error");
         }
     };
 

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { updateProductStatus } from "../services/product.service";
+
 import type { UpdateProductStatusRequest } from "../types/product.types";
 
 interface UpdateProductStatusVariables {
@@ -15,8 +16,8 @@ export const useUpdateProductStatus = () => {
         mutationFn: ({ id, payload }: UpdateProductStatusVariables) =>
             updateProductStatus(id, payload),
 
-        onSuccess: () => {
-            queryClient.invalidateQueries({
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({
                 queryKey: ["products"],
             });
         },

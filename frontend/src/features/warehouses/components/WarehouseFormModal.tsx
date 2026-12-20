@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
@@ -8,6 +7,7 @@ import type {
     Warehouse,
     CreateWarehouseRequest,
 } from "../types/warehouse.types";
+import { useToast } from "../../../shared/hooks/useToast";
 
 interface WarehouseFormModalProps {
     warehouse: Warehouse | null;
@@ -18,6 +18,7 @@ const WarehouseFormModal = ({
     warehouse,
     onClose,
 }: WarehouseFormModalProps) => {
+    const { showToast } = useToast();
     const isEdit = Boolean(warehouse);
 
     const [formData, setFormData] = useState<CreateWarehouseRequest>({
@@ -52,6 +53,8 @@ const WarehouseFormModal = ({
             ...prev,
             [name]: value,
         }));
+
+        setError("");
     };
 
     const handleSubmit = async (
@@ -66,14 +69,40 @@ const WarehouseFormModal = ({
                     id: warehouse.id,
                     data: formData,
                 });
+
+                showToast(
+                    "Warehouse berhasil diperbarui.",
+                    "success",
+                );
             } else {
                 await createWarehouse.mutateAsync(formData);
+
+                showToast(
+                    "Warehouse berhasil ditambahkan.",
+                    "success",
+                );
             }
 
             onClose();
         } catch (err) {
             console.error("Gagal menyimpan warehouse:", err);
-            setError("Gagal menyimpan warehouse. Silakan periksa data dan coba lagi.");
+
+            const message = (
+                err as {
+                    response?: {
+                        data?: {
+                            message?: string;
+                        };
+                    };
+                }
+            ).response?.data?.message;
+
+            const errorMessage =
+                message ??
+                "Gagal menyimpan warehouse. Silakan periksa data dan coba lagi.";
+
+            showToast(errorMessage, "error");
+            setError(errorMessage);
         }
     };
 
@@ -91,7 +120,9 @@ const WarehouseFormModal = ({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                        disabled={isPending}
+                        aria-label="Tutup form warehouse"
+                        className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <X size={20} />
                     </button>

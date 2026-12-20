@@ -1,4 +1,3 @@
-
 import { NavLink } from "react-router-dom";
 import {
     LayoutDashboard,
@@ -8,6 +7,10 @@ import {
     Warehouse,
     Boxes,
     ArrowLeftRight,
+    ArrowDownToLine,
+    ArrowUpFromLine,
+    ClipboardList,
+    History
 } from "lucide-react";
 
 const menuItems = [
@@ -42,9 +45,29 @@ const menuItems = [
         icon: Boxes,
     },
     {
+        label: "Stock In",
+        path: "/stock-in",
+        icon: ArrowDownToLine,
+    },
+    {
+        label: "Stock Out",
+        path: "/stock-out",
+        icon: ArrowUpFromLine,
+    },
+    {
+        label: "Stock Adjustment",
+        path: "/stock-adjustments",
+        icon: ClipboardList,
+    },
+    {
+        label: "Stock Transfer",
+        path: "/stock-transfers",
+        icon: ArrowLeftRight,
+    },
+    {
         label: "Stock Transactions",
         path: "/transactions",
-        icon: ArrowLeftRight,
+        icon: History,
     },
 ];
 

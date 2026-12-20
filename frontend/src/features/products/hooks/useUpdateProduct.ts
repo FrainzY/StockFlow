@@ -16,8 +16,8 @@ export const useUpdateProduct = () => {
         mutationFn: ({ id, payload }: UpdateProductVariables) =>
             updateProduct(id, payload),
 
-        onSuccess: () => {
-            queryClient.invalidateQueries({
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({
                 queryKey: ["products"],
             });
         },

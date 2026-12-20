@@ -9,5 +9,6 @@ export const useProducts = (params: GetProductsParams = {}) => {
     return useQuery({
         queryKey: ["products", params],
         queryFn: () => getProducts(params),
+        placeholderData: (previousData) => previousData,
     });
 };

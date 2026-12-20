@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
     Plus,
@@ -15,8 +14,19 @@ import ActionButtons from "../../../shared/components/ActionButtons";
 import StatusBadge from "../../../shared/components/StatusBadge";
 import Pagination from "../../../shared/components/Pagination";
 import SearchInput from "../../../shared/components/SearchInput";
+import { useToast } from "../../../shared/hooks/useToast";
+import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 
 const WarehousesPage = () => {
+    const { showToast } = useToast();
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const [pendingWarehouse, setPendingWarehouse] =
+        useState<{
+            id: number;
+            name: string;
+            isActive: boolean;
+        } | null>(null);
+
     const [page, setPage] = useState(1);
     const [limit] = useState(10);
 
@@ -62,33 +72,71 @@ const WarehousesPage = () => {
         setIsModalOpen(true);
     };
 
-    const handleToggleStatus = async (
+    const handleCloseModal = () => {
+        setIsModalOpen(false);
+        setSelectedWarehouse(null);
+    };
+
+    const handleToggleStatus = (
         warehouseId: number,
         warehouseName: string,
         isActive: boolean,
     ) => {
-        const action = isActive
-            ? "menonaktifkan"
-            : "mengaktifkan";
+        setPendingWarehouse({
+            id: warehouseId,
+            name: warehouseName,
+            isActive,
+        });
 
-        const confirmed = window.confirm(
-            `Apakah kamu yakin ingin ${action} warehouse ${warehouseName}?`,
-        );
+        setIsConfirmOpen(true);
+    };
 
-        if (!confirmed) return;
+    const handleCloseConfirm = () => {
+        if (updateWarehouseStatus.isPending) return;
 
-        console.log("isActive", isActive);
+        setIsConfirmOpen(false);
+        setPendingWarehouse(null);
+    };
+
+    const handleConfirmStatusChange = async () => {
+        if (!pendingWarehouse) return;
 
         try {
             await updateWarehouseStatus.mutateAsync({
-                id: warehouseId,
+                id: pendingWarehouse.id,
                 data: {
-                    is_active: !isActive,
+                    is_active: !pendingWarehouse.isActive,
                 },
             });
+
+            showToast(
+                `Warehouse ${pendingWarehouse.name} berhasil ${
+                    pendingWarehouse.isActive
+                        ? "dinonaktifkan"
+                        : "diaktifkan"
+                }.`,
+                "success",
+            );
+
+            setIsConfirmOpen(false);
+            setPendingWarehouse(null);
         } catch (error) {
             console.error("Gagal mengubah status warehouse:", error);
-            alert("Gagal mengubah status warehouse.");
+
+            const message = (
+                error as {
+                    response?: {
+                        data?: {
+                            message?: string;
+                        };
+                    };
+                }
+            ).response?.data?.message;
+
+            showToast(
+                message || "Gagal mengubah status warehouse.",
+                "error",
+            );
         }
     };
 
@@ -164,49 +212,53 @@ const WarehousesPage = () => {
                             </thead>
 
                             <tbody className="divide-y divide-slate-100">
-                                {warehouses.map((warehouse, index) => (
-                                    <tr
-                                        key={warehouse.id}
-                                        className="hover:bg-slate-50"
-                                    >
-                                        <td className="px-6 py-4 text-slate-500">
-                                            {(page - 1) * limit + index + 1}
-                                        </td>
+                                {warehouses.map((warehouse, index) =>  {
+                                    const isActive = warehouse.status.toLowerCase() === "active";
 
-                                        <td className="px-6 py-4 font-medium text-slate-700">
-                                            {warehouse.code}
-                                        </td>
+                                    return (
+                                        <tr
+                                            key={warehouse.id}
+                                            className="hover:bg-slate-50"
+                                        >
+                                            <td className="px-6 py-4 text-slate-500">
+                                                {(page - 1) * limit + index + 1}
+                                            </td>
 
-                                        <td className="px-6 py-4 font-medium text-slate-800">
-                                            {warehouse.name}
-                                        </td>
+                                            <td className="px-6 py-4 font-medium text-slate-700">
+                                                {warehouse.code}
+                                            </td>
 
-                                        <td className="px-6 py-4 text-slate-600">
-                                            {warehouse.location || "-"}
-                                        </td>
+                                            <td className="px-6 py-4 font-medium text-slate-800">
+                                                {warehouse.name}
+                                            </td>
 
-                                        <td className="px-6 py-4">
-                                            <StatusBadge isActive={warehouse.status.toLowerCase() === "active"} />
-                                        </td>
+                                            <td className="px-6 py-4 text-slate-600">
+                                                {warehouse.location || "-"}
+                                            </td>
 
-                                        <td className="px-6 py-4">
-                                            <div className="flex justify-end">
-                                                <ActionButtons
-                                                    onEdit={() => handleEdit(warehouse)}
-                                                    onToggleStatus={() =>
-                                                        handleToggleStatus(
-                                                            warehouse.id,
-                                                            warehouse.name,
-                                                            warehouse.status.toLowerCase() === "active",
-                                                        )
-                                                    }
-                                                    isActive={warehouse.status.toLowerCase() === "active"}
-                                                    isPending={updateWarehouseStatus.isPending}
-                                                />
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
+                                            <td className="px-6 py-4">
+                                                <StatusBadge isActive={isActive} />
+                                            </td>
+
+                                            <td className="px-6 py-4">
+                                                <div className="flex justify-end">
+                                                    <ActionButtons
+                                                        onEdit={() => handleEdit(warehouse)}
+                                                        onToggleStatus={() =>
+                                                            handleToggleStatus(
+                                                                warehouse.id,
+                                                                warehouse.name,
+                                                                isActive,
+                                                            )
+                                                        }
+                                                        isActive={isActive}
+                                                        isPending={updateWarehouseStatus.isPending}
+                                                    />
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )
+                                })}  
                             </tbody>
                         </table>
                     </div>
@@ -229,10 +281,32 @@ const WarehousesPage = () => {
                 )}
             </div>
 
+            <ConfirmDialog
+                isOpen={isConfirmOpen}
+                title="Konfirmasi Perubahan Status"
+                message={
+                    pendingWarehouse
+                        ? `Apakah kamu yakin ingin ${
+                            pendingWarehouse.isActive
+                                ? "menonaktifkan"
+                                : "mengaktifkan"
+                        } warehouse ${pendingWarehouse.name}?`
+                        : ""
+                }
+                confirmText={
+                    pendingWarehouse?.isActive
+                        ? "Ya, Nonaktifkan"
+                        : "Ya, Aktifkan"
+                }
+                isLoading={updateWarehouseStatus.isPending}
+                onConfirm={handleConfirmStatusChange}
+                onCancel={handleCloseConfirm}
+            />
+
             {isModalOpen && (
                 <WarehouseFormModal
                     warehouse={selectedWarehouse}
-                    onClose={() => setIsModalOpen(false)}
+                    onClose={handleCloseModal}
                 />
             )}
         </div>

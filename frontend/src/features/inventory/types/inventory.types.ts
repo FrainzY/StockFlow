@@ -1,4 +1,3 @@
-
 export interface Inventory {
     id: number;
     product_id: number;
@@ -36,4 +35,9 @@ export interface InventoryListParams {
     page: number;
     limit: number;
     search?: string;
+}
+
+export interface InventoryListApiResponse {
+    status: string;
+    data: Inventory[];
 }

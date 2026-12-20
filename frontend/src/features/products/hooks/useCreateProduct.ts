@@ -8,8 +8,8 @@ export const useCreateProduct = () => {
     return useMutation({
         mutationFn: createProduct,
 
-        onSuccess: () => {
-            queryClient.invalidateQueries({
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({
                 queryKey: ["products"],
             });
         },

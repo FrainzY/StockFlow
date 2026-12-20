@@ -10,8 +10,16 @@ import ActionButtons from "../../../shared/components/ActionButtons";
 import StatusBadge from "../../../shared/components/StatusBadge";
 import Pagination from "../../../shared/components/Pagination";
 import SearchInput from "../../../shared/components/SearchInput";
+import { useToast } from "../../../shared/hooks/useToast";
+import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 
 const CategoriesPage = () => {
+    const { showToast } = useToast();
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const [pendingCategory, setPendingCategory] = useState<{
+        id: number;
+        isActive: boolean;
+    } | null>(null);
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -24,20 +32,60 @@ const CategoriesPage = () => {
         categoryId: number,
         isActive: boolean,
     ) => {
-        const action = isActive ? "menonaktifkan" : "mengaktifkan";
-
-        const confirmed = window.confirm(
-            `Apakah Anda yakin ingin ${action} kategori ini?`,
-        );
-
-        if (!confirmed) return;
-
-        updateCategoryStatusMutation.mutate({
+        setPendingCategory({
             id: categoryId,
-            payload: {
-                is_active: !isActive,
-            },
+            isActive,
         });
+
+        setIsConfirmOpen(true);
+    };
+
+    const handleCloseConfirm = () => {
+        if (updateCategoryStatusMutation.isPending) return;
+
+        setIsConfirmOpen(false);
+        setPendingCategory(null);
+    };
+
+    const handleConfirmStatusChange = async () => {
+        if (!pendingCategory) return;
+
+        const action = pendingCategory.isActive
+            ? "dinonaktifkan"
+            : "diaktifkan";
+
+        try {
+            await updateCategoryStatusMutation.mutateAsync({
+                id: pendingCategory.id,
+                payload: {
+                    is_active: !pendingCategory.isActive,
+                },
+            });
+
+            showToast(
+                `Category berhasil ${action}.`,
+                "success",
+            );
+
+            setIsConfirmOpen(false);
+            setPendingCategory(null);
+        } catch (error) {
+            console.error("Gagal mengubah status category:", error);
+
+            const responseError = error as {
+                response?: {
+                    data?: {
+                        message?: string;
+                    };
+                };
+            };
+
+            showToast(
+                responseError.response?.data?.message ??
+                    "Gagal mengubah status category.",
+                "error",
+            );
+        }
     };
 
     // Debounce pencarian agar API tidak dipanggil setiap kali mengetik.
@@ -209,6 +257,28 @@ const CategoriesPage = () => {
                     />
                 </div>
             </div>
+
+            <ConfirmDialog
+                isOpen={isConfirmOpen}
+                title="Konfirmasi Perubahan Status"
+                message={
+                    pendingCategory
+                        ? `Apakah Anda yakin ingin ${
+                            pendingCategory.isActive
+                                ? "menonaktifkan"
+                                : "mengaktifkan"
+                        } kategori ini?`
+                        : ""
+                }
+                confirmText={
+                    pendingCategory?.isActive
+                        ? "Ya, Nonaktifkan"
+                        : "Ya, Aktifkan"
+                }
+                isLoading={updateCategoryStatusMutation.isPending}
+                onConfirm={handleConfirmStatusChange}
+                onCancel={handleCloseConfirm}
+            />
 
             {/* Add Category Modal */}
             {isModalOpen && (

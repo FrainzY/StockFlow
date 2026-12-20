@@ -1,4 +1,3 @@
-
 import { X, Package } from "lucide-react";
 
 import { useInventoryByProductId } from "../hooks/useInventory";
@@ -18,23 +17,37 @@ const InventoryDetailModal = ({
     const inventories = data?.data ?? [];
 
     const totalStock = inventories.reduce(
-        (total, inventory) => total + Number(inventory.quantity),
+        (total, inventory) =>
+            total + Number(inventory.quantity),
         0,
     );
 
     const firstInventory = inventories[0];
 
-    const isLowStock = (quantity: string, minStock: string) =>
-        Number(quantity) <= Number(minStock);
+    const isLowStock = (
+        quantity: string,
+        minStock: string,
+    ) => Number(quantity) <= Number(minStock);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="w-full max-w-2xl rounded-xl bg-white shadow-xl">
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="inventory-modal-title"
+        >
+            <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
+
+                {/* Modal Header */}
+                <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-6 py-4">
                     <div>
-                        <h2 className="text-lg font-semibold text-slate-800">
+                        <h2
+                            id="inventory-modal-title"
+                            className="text-lg font-semibold text-slate-800"
+                        >
                             Detail Inventory
                         </h2>
+
                         <p className="mt-1 text-sm text-slate-500">
                             Distribusi stok produk di setiap warehouse.
                         </p>
@@ -44,12 +57,14 @@ const InventoryDetailModal = ({
                         type="button"
                         onClick={onClose}
                         className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                        aria-label="Tutup modal"
                     >
-                        <X size={20} />
+                        <X size={20} aria-hidden="true" />
                     </button>
                 </div>
 
-                <div className="space-y-5 p-6">
+                {/* Modal Body */}
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
                     {isLoading ? (
                         <div className="py-10 text-center text-sm text-slate-500">
                             Memuat detail inventory...
@@ -57,19 +72,27 @@ const InventoryDetailModal = ({
                     ) : isError ? (
                         <div className="py-10 text-center text-sm text-red-500">
                             Gagal mengambil detail inventory.
+                            Silakan coba lagi.
                         </div>
                     ) : inventories.length === 0 ? (
                         <div className="py-10 text-center">
                             <Package
                                 size={36}
                                 className="mx-auto mb-3 text-slate-300"
+                                aria-hidden="true"
                             />
+
                             <p className="font-medium text-slate-700">
-                                Inventory tidak ditemukan
+                                Belum ada distribusi stok
+                            </p>
+
+                            <p className="mt-1 text-sm text-slate-500">
+                                Produk ini belum memiliki stok di warehouse mana pun.
                             </p>
                         </div>
                     ) : (
                         <>
+                            {/* Product Information */}
                             <div className="rounded-lg bg-slate-50 p-4">
                                 <p className="text-xs font-medium uppercase text-slate-500">
                                     Informasi Produk
@@ -83,15 +106,18 @@ const InventoryDetailModal = ({
                                     <span>
                                         SKU: {firstInventory.product_sku}
                                     </span>
+
                                     <span>
                                         Kategori: {firstInventory.category_name}
                                     </span>
+
                                     <span>
                                         Satuan: {firstInventory.unit_name}
                                     </span>
                                 </div>
                             </div>
 
+                            {/* Total Stock */}
                             <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
                                 <p className="text-sm text-blue-600">
                                     Total Stok di Seluruh Warehouse
@@ -103,6 +129,7 @@ const InventoryDetailModal = ({
                                 </p>
                             </div>
 
+                            {/* Stock Distribution */}
                             <div>
                                 <h3 className="mb-3 font-semibold text-slate-800">
                                     Distribusi Stok
@@ -167,7 +194,8 @@ const InventoryDetailModal = ({
                     )}
                 </div>
 
-                <div className="flex justify-end border-t border-slate-200 px-6 py-4">
+                {/* Modal Footer */}
+                <div className="flex shrink-0 justify-end border-t border-slate-200 px-6 py-4">
                     <button
                         type="button"
                         onClick={onClose}

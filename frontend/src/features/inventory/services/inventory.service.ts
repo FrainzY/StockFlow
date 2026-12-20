@@ -1,11 +1,10 @@
-
 import api from "../../../lib/api";
 
 import type {
-    Inventory,
     InventoryApiResponse,
     InventoryDetailApiResponse,
     InventoryListParams,
+    InventoryListApiResponse,
 } from "../types/inventory.types";
 
 export const getInventories = async (
@@ -28,7 +27,7 @@ export const getInventoryById = async (
 
 export const getInventoryByProductId = async (
     productId: number,
-): Promise<{ status: string; data: Inventory[] }> => {
+): Promise<InventoryListApiResponse> => {
     const response = await api.get(
         `/inventory/product/${productId}`,
     );
@@ -38,7 +37,7 @@ export const getInventoryByProductId = async (
 
 export const getInventoryByWarehouseId = async (
     warehouseId: number,
-): Promise<{ status: string; data: Inventory[] }> => {
+): Promise<InventoryListApiResponse> => {
     const response = await api.get(
         `/inventory/warehouse/${warehouseId}`,
     );

@@ -5,8 +5,11 @@ import {
     AlertTriangle,
 } from "lucide-react";
 
-import { useInventories } from "../hooks/useInventory";
-import { useInventoryByWarehouseId } from "../hooks/useInventory";
+import {
+    useInventories,
+    useInventoryByWarehouseId,
+} from "../hooks/useInventory";
+
 import InventoryDetailModal from "../components/InventoryDetailModal";
 
 import type { Inventory } from "../types/inventory.types";
@@ -16,7 +19,7 @@ import Pagination from "../../../shared/components/Pagination";
 
 const InventoryPage = () => {
     const [page, setPage] = useState(1);
-    const [limit] = useState(10);
+    const limit = 10;
 
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -39,6 +42,7 @@ const InventoryPage = () => {
     const {
         data,
         isLoading,
+        isFetching,
         isError,
     } = useInventories({
         page,
@@ -49,6 +53,7 @@ const InventoryPage = () => {
     const {
         data: warehouseData,
         isLoading: isWarehouseLoading,
+        isError: isWarehouseError,
     } = useInventoryByWarehouseId(selectedWarehouseId ?? 0);
 
     const inventories = data?.data ?? [];
@@ -116,7 +121,7 @@ const InventoryPage = () => {
                         </div>
 
                         <div className="rounded-lg bg-blue-50 p-3 text-blue-600">
-                            <Package size={22} />
+                            <Package size={22} aria-hidden="true" />
                         </div>
                     </div>
                 </div>
@@ -134,7 +139,7 @@ const InventoryPage = () => {
                         </div>
 
                         <div className="rounded-lg bg-red-50 p-3 text-red-600">
-                            <AlertTriangle size={22} />
+                            <AlertTriangle size={22} aria-hidden="true" />
                         </div>
                     </div>
                 </div>
@@ -151,10 +156,19 @@ const InventoryPage = () => {
 
             {/* Inventory Table */}
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-200 px-6 py-4">
+                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
                     <h2 className="font-semibold text-slate-800">
                         Daftar Inventory
                     </h2>
+
+                    {isFetching && !isLoading && (
+                        <span
+                            className="text-xs text-blue-600"
+                            role="status"
+                        >
+                            Memperbarui data...
+                        </span>
+                    )}
                 </div>
 
                 {isLoading ? (
@@ -170,6 +184,7 @@ const InventoryPage = () => {
                         <Package
                             size={36}
                             className="mx-auto mb-3 text-slate-300"
+                            aria-hidden="true"
                         />
 
                         <p className="font-medium text-slate-700">
@@ -260,27 +275,37 @@ const InventoryPage = () => {
                                             <td className="px-6 py-4">
                                                 <div className="flex justify-end gap-2">
                                                     <button
+                                                        type="button"
                                                         onClick={() =>
                                                             handleViewProduct(
                                                                 inventory.product_id,
                                                             )
                                                         }
                                                         title="Lihat distribusi stok produk"
+                                                        aria-label={`Lihat distribusi stok ${inventory.product_name}`}
                                                         className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
                                                     >
-                                                        <Eye size={17} />
+                                                        <Eye
+                                                            size={17}
+                                                            aria-hidden="true"
+                                                        />
                                                     </button>
 
                                                     <button
+                                                        type="button"
                                                         onClick={() =>
                                                             handleViewWarehouse(
                                                                 inventory.warehouse_id,
                                                             )
                                                         }
                                                         title="Lihat inventory warehouse"
+                                                        aria-label={`Lihat inventory ${inventory.warehouse_name}`}
                                                         className="rounded-lg p-2 text-indigo-600 hover:bg-indigo-50"
                                                     >
-                                                        <Package size={17} />
+                                                        <Package
+                                                            size={17}
+                                                            aria-hidden="true"
+                                                        />
                                                     </button>
                                                 </div>
                                             </td>
@@ -329,7 +354,9 @@ const InventoryPage = () => {
                             </h2>
 
                             <button
+                                type="button"
                                 onClick={handleCloseWarehouseModal}
+                                aria-label="Tutup detail inventory warehouse"
                                 className="rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-100"
                             >
                                 Tutup
@@ -340,6 +367,10 @@ const InventoryPage = () => {
                             {isWarehouseLoading ? (
                                 <p className="py-8 text-center text-sm text-slate-500">
                                     Memuat inventory warehouse...
+                                </p>
+                            ) : isWarehouseError ? (
+                                <p className="py-8 text-center text-sm text-red-500">
+                                    Gagal mengambil inventory warehouse.
                                 </p>
                             ) : warehouseData?.data?.length ? (
                                 <div className="space-y-3">

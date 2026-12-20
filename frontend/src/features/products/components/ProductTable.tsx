@@ -1,27 +1,44 @@
-
 import { useState } from "react";
-
 import { Package } from "lucide-react";
 
 import { useProducts } from "../hooks/useProducts";
-import type { Product } from "../types/product.types";
+import { useCategories } from "../hooks/useCategories";
+import { useUnits } from "../hooks/useUnits";
 import { useUpdateProductStatus } from "../hooks/useUpdateProductStatus";
+
+import type { Product } from "../types/product.types";
 
 import ActionButtons from "../../../shared/components/ActionButtons";
 import StatusBadge from "../../../shared/components/StatusBadge";
 import Pagination from "../../../shared/components/Pagination";
 import SearchInput from "../../../shared/components/SearchInput";
+import ConfirmDialog from "../../../shared/components/ConfirmDialog";
+
+import { useToast } from "../../../shared/hooks/useToast";
 
 interface ProductTableProps {
     onEdit: (product: Product) => void;
 }
 
 const ProductTable = ({ onEdit }: ProductTableProps) => {
+    const { showToast } = useToast();
+
+    // Confirmation Dialog State
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+    const [pendingProduct, setPendingProduct] = useState<{
+        id: number;
+        name: string;
+        isActive: boolean;
+    } | null>(null);
+
+    // Search & Pagination State
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
 
     const limit = 10;
 
+    // Fetch Products
     const {
         data,
         isPending,
@@ -33,28 +50,80 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
         search,
     });
 
+    // Fetch Categories & Units
+    const { data: categoriesResponse } = useCategories();
+    const categories = categoriesResponse?.data ?? [];
+    const { data: units = [] } = useUnits();
+
+    // Update Product Status Mutation
     const updateStatusMutation = useUpdateProductStatus();
 
+    // Open Confirmation Dialog
     const handleToggleStatus = (
         productId: number,
+        productName: string,
         isActive: boolean,
     ) => {
-        const action = isActive ? "menonaktifkan" : "mengaktifkan";
-
-        const confirmed = window.confirm(
-            `Apakah Anda yakin ingin ${action} produk ini?`,
-        );
-
-        if (!confirmed) return;
-
-        updateStatusMutation.mutate({
+        setPendingProduct({
             id: productId,
-            payload: {
-                is_active: !isActive,
-            },
+            name: productName,
+            isActive,
         });
+
+        setIsConfirmOpen(true);
     };
 
+    // Close Confirmation Dialog
+    const handleCloseConfirm = () => {
+        if (updateStatusMutation.isPending) return;
+
+        setIsConfirmOpen(false);
+        setPendingProduct(null);
+    };
+
+    // Confirm Status Change
+    const handleConfirmStatusChange = async () => {
+        if (!pendingProduct) return;
+
+        const action = pendingProduct.isActive
+            ? "dinonaktifkan"
+            : "diaktifkan";
+
+        try {
+            await updateStatusMutation.mutateAsync({
+                id: pendingProduct.id,
+                payload: {
+                    is_active: !pendingProduct.isActive,
+                },
+            });
+
+            showToast(
+                `Produk ${pendingProduct.name} berhasil ${action}.`,
+                "success",
+            );
+
+            setIsConfirmOpen(false);
+            setPendingProduct(null);
+        } catch (error) {
+            console.error("Gagal mengubah status produk:", error);
+
+            const responseError = error as {
+                response?: {
+                    data?: {
+                        message?: string;
+                    };
+                };
+            };
+
+            const message =
+                responseError.response?.data?.message ??
+                "Gagal mengubah status produk. Silakan coba lagi.";
+
+            showToast(message, "error");
+        }
+    };
+
+    // Product Data
     const products = data?.products ?? [];
     const total = data?.meta.total ?? 0;
 
@@ -96,9 +165,11 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                         <tr>
                             <th className="px-5 py-3 font-medium">Product</th>
                             <th className="px-5 py-3 font-medium">SKU</th>
-                            <th className="px-5 py-3 font-medium">Category ID</th>
-                            <th className="px-5 py-3 font-medium">Unit ID</th>
-                            <th className="px-5 py-3 font-medium">Minimum Stock</th>
+                            <th className="px-5 py-3 font-medium">Category</th>
+                            <th className="px-5 py-3 font-medium">Unit</th>
+                            <th className="px-5 py-3 font-medium">
+                                Minimum Stock
+                            </th>
                             <th className="px-5 py-3 font-medium">Status</th>
                             <th className="px-5 py-3 font-medium">Action</th>
                         </tr>
@@ -145,6 +216,14 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                                 const isActive =
                                     product.status.toLowerCase() === "active";
 
+                                const category = categories.find(
+                                    (item) => item.id === product.category_id,
+                                );
+
+                                const unit = units.find(
+                                    (item) => item.id === product.unit_id,
+                                );
+
                                 return (
                                     <tr key={product.id}>
                                         <td className="px-5 py-4">
@@ -162,11 +241,14 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                                         </td>
 
                                         <td className="px-5 py-4 text-slate-600">
-                                            {product.category_id}
+                                            {category?.name ??
+                                                `Kategori #${product.category_id}`}
                                         </td>
 
                                         <td className="px-5 py-4 text-slate-600">
-                                            {product.unit_id}
+                                            {unit
+                                                ? `${unit.name} (${unit.symbol})`
+                                                : `Unit #${product.unit_id}`}
                                         </td>
 
                                         <td className="px-5 py-4 text-slate-600">
@@ -185,6 +267,7 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                                                 onToggleStatus={() =>
                                                     handleToggleStatus(
                                                         product.id,
+                                                        product.name,
                                                         isActive,
                                                     )
                                                 }
@@ -216,6 +299,29 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                     onPageChange={setPage}
                 />
             </div>
+
+            {/* Confirmation Dialog */}
+            <ConfirmDialog
+                isOpen={isConfirmOpen}
+                title="Konfirmasi Perubahan Status"
+                message={
+                    pendingProduct
+                        ? `Apakah Anda yakin ingin ${
+                                pendingProduct.isActive
+                                    ? "menonaktifkan"
+                                    : "mengaktifkan"
+                            } produk ${pendingProduct.name}?`
+                        : ""
+                }
+                confirmText={
+                    pendingProduct?.isActive
+                        ? "Ya, Nonaktifkan"
+                        : "Ya, Aktifkan"
+                }
+                isLoading={updateStatusMutation.isPending}
+                onConfirm={handleConfirmStatusChange}
+                onCancel={handleCloseConfirm}
+            />
         </div>
     );
 };

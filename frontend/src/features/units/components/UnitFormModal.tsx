@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useCreateUnit, useUpdateUnit } from "../hooks/useUnitMutations";
 import type { Unit } from "../types/unit.types";
+import { useToast } from "../../../shared/hooks/useToast";
 
 interface UnitFormModalProps {
     onClose: () => void;
@@ -12,6 +13,7 @@ const UnitFormModal = ({
     onClose,
     unit,
 }: UnitFormModalProps) => {
+    const { showToast } = useToast();
     const [name, setName] = useState("");
     const [symbol, setSymbol] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
@@ -35,7 +37,7 @@ const UnitFormModal = ({
         }
     }, [unit]);
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         setErrorMessage("");
@@ -50,24 +52,45 @@ const UnitFormModal = ({
             symbol: symbol.trim(),
         };
 
-        const mutation = unit
-            ? updateUnitMutation.mutateAsync({
-                  id: unit.id,
-                  payload,
-              })
-            : createUnitMutation.mutateAsync(payload);
+        try {
+            if (unit) {
+                await updateUnitMutation.mutateAsync({
+                    id: unit.id,
+                    payload,
+                });
 
-        mutation
-            .then(() => {
-                onClose();
-            })
-            .catch((error) => {
-                const message =
-                    error.response?.data?.message ||
-                    "Failed to save unit.";
+                showToast(
+                    "Unit berhasil diperbarui.",
+                    "success",
+                );
+            } else {
+                await createUnitMutation.mutateAsync(payload);
 
-                setErrorMessage(message);
-            });
+                showToast(
+                    "Unit berhasil ditambahkan.",
+                    "success",
+                );
+            }
+
+            onClose();
+        } catch (error) {
+            console.error("Gagal menyimpan unit:", error);
+
+            const responseError = error as {
+                response?: {
+                    data?: {
+                        message?: string;
+                    };
+                };
+            };
+
+            const message =
+                responseError.response?.data?.message ??
+                "Gagal menyimpan unit.";
+
+            setErrorMessage(message);
+            showToast(message, "error");
+        }
     };
 
     return (
@@ -87,14 +110,21 @@ const UnitFormModal = ({
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label className="mb-1 block text-sm font-medium text-slate-700">
+                        <label
+                            htmlFor="unit-name"
+                            className="mb-1 block text-sm font-medium text-slate-700"
+                        >
                             Unit Name
                         </label>
 
                         <input
+                            id="unit-name"
                             type="text"
                             value={name}
-                            onChange={(e) => setName(e.target.value)}
+                            onChange={(e) => {
+                                setName(e.target.value);
+                                setErrorMessage("");
+                            }}
                             placeholder="Example: Kilogram"
                             className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
@@ -108,7 +138,10 @@ const UnitFormModal = ({
                         <input
                             type="text"
                             value={symbol}
-                            onChange={(e) => setSymbol(e.target.value)}
+                            onChange={(e) => {
+                                setName(e.target.value);
+                                setErrorMessage("");
+                            }}
                             placeholder="Example: kg"
                             className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />

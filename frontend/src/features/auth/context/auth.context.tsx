@@ -52,6 +52,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
     useEffect(() => {
         const handleSessionExpired = () => {
+            localStorage.removeItem(AUTH_STORAGE_KEY);
             setSessionState(null);
         };
 
@@ -62,8 +63,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
         return () => {
             window.removeEventListener(
-            "stockflow:session-expired",
-            handleSessionExpired,
+                "stockflow:session-expired",
+                handleSessionExpired,
             );
         };
     }, []);

@@ -1,4 +1,3 @@
-
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -13,8 +12,17 @@ import UnitFormModal from "../components/UnitFormModal";
 import ActionButtons from "../../../shared/components/ActionButtons";
 import StatusBadge from "../../../shared/components/StatusBadge";
 import Pagination from "../../../shared/components/Pagination";
+import { useToast } from "../../../shared/hooks/useToast";
+import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 
 const UnitsPage = () => {
+    const { showToast } = useToast();
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const [pendingUnit, setPendingUnit] = useState<{
+        id: number;
+        isActive: boolean;
+    } | null>(null);
+
     const [page, setPage] = useState(1);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedUnit, setSelectedUnit] = useState<Unit | null>(null);
@@ -25,7 +33,6 @@ const UnitsPage = () => {
         data,
         isLoading,
         isError,
-        error,
     } = useUnits({
         page,
         limit,
@@ -37,20 +44,60 @@ const UnitsPage = () => {
         unitId: number,
         isActive: boolean,
     ) => {
-        const action = isActive ? "menonaktifkan" : "mengaktifkan";
-
-        const confirmed = window.confirm(
-            `Apakah Anda yakin ingin ${action} unit ini?`,
-        );
-
-        if (!confirmed) return;
-
-        updateUnitStatusMutation.mutate({
+        setPendingUnit({
             id: unitId,
-            payload: {
-                is_active: !isActive,
-            },
+            isActive,
         });
+
+        setIsConfirmOpen(true);
+    };
+
+    const handleCloseConfirm = () => {
+        if (updateUnitStatusMutation.isPending) return;
+
+        setIsConfirmOpen(false);
+        setPendingUnit(null);
+    };
+
+    const handleConfirmStatusChange = async () => {
+        if (!pendingUnit) return;
+
+        const action = pendingUnit.isActive
+            ? "dinonaktifkan"
+            : "diaktifkan";
+
+        try {
+            await updateUnitStatusMutation.mutateAsync({
+                id: pendingUnit.id,
+                payload: {
+                    is_active: !pendingUnit.isActive,
+                },
+            });
+
+            showToast(
+                `Unit berhasil ${action}.`,
+                "success",
+            );
+
+            setIsConfirmOpen(false);
+            setPendingUnit(null);
+        } catch (error) {
+            console.error("Gagal mengubah status unit:", error);
+
+            const responseError = error as {
+                response?: {
+                    data?: {
+                        message?: string;
+                    };
+                };
+            };
+
+            showToast(
+                responseError.response?.data?.message ??
+                    "Gagal mengubah status unit.",
+                "error",
+            );
+        }
     };
 
     const units = data?.data ?? [];
@@ -58,7 +105,7 @@ const UnitsPage = () => {
     const totalPages = Math.ceil(total / limit);
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 p-6">
             {/* Page Header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -95,7 +142,7 @@ const UnitsPage = () => {
                     </div>
                 ) : isError ? (
                     <div className="p-10 text-center text-sm text-red-500">
-                        Gagal mengambil data unit: {error.message}
+                        Terjadi kesalahan saat mengambil data unit. Silakan coba lagi.
                     </div>
                 ) : units.length === 0 ? (
                     <div className="p-10 text-center text-sm text-slate-500">
@@ -176,6 +223,28 @@ const UnitsPage = () => {
                     </div>
                 )}
             </div>
+
+            <ConfirmDialog
+                isOpen={isConfirmOpen}
+                title="Konfirmasi Perubahan Status"
+                message={
+                    pendingUnit
+                        ? `Apakah Anda yakin ingin ${
+                            pendingUnit.isActive
+                                ? "menonaktifkan"
+                                : "mengaktifkan"
+                        } unit ini?`
+                        : ""
+                }
+                confirmText={
+                    pendingUnit?.isActive
+                        ? "Ya, Nonaktifkan"
+                        : "Ya, Aktifkan"
+                }
+                isLoading={updateUnitStatusMutation.isPending}
+                onConfirm={handleConfirmStatusChange}
+                onCancel={handleCloseConfirm}
+            />
 
             {/* Create Unit Modal */}
             {isModalOpen && (

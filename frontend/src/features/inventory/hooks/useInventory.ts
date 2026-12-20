@@ -1,4 +1,3 @@
-
 import { useQuery } from "@tanstack/react-query";
 
 import {
@@ -27,12 +26,13 @@ export const useInventories = ({
                 limit,
                 search,
             }),
+        placeholderData: (previousData) => previousData,
     });
 };
 
 export const useInventoryById = (id: number) => {
     return useQuery({
-        queryKey: ["inventory", id],
+        queryKey: ["inventory", "detail", id],
         queryFn: () => getInventoryById(id),
         enabled: id > 0,
     });

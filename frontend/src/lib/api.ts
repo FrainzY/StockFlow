@@ -22,31 +22,87 @@ interface RetryRequestConfig extends InternalAxiosRequestConfig {
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL,
     headers: {
-    "Content-Type": "application/json",
+        "Content-Type": "application/json",
     },
     timeout: 10000,
 });
 
-let refreshPromise: Promise<string> | null = null;
+// Menyimpan satu proses refresh untuk seluruh request.
+let refreshPromise: Promise<StoredSession> | null = null;
 
-api.interceptors.request.use((config) => {
+// Membaca dan memvalidasi session dari localStorage.
+const getStoredSession = (): StoredSession | null => {
     const storedSession = localStorage.getItem(AUTH_STORAGE_KEY);
 
-    if (storedSession) {
-        const session: StoredSession = JSON.parse(storedSession);
+    if (!storedSession) {
+        return null;
+    }
 
-        if (session.accessToken) {
-            config.headers.Authorization = `Bearer ${session.accessToken}`;
+    try {
+        const parsed: unknown = JSON.parse(storedSession);
+
+        if (
+            typeof parsed !== "object" ||
+            parsed === null ||
+            !("accessToken" in parsed) ||
+            typeof parsed.accessToken !== "string" ||
+            !parsed.accessToken ||
+            !("refreshToken" in parsed) ||
+            typeof parsed.refreshToken !== "string" ||
+            !parsed.refreshToken ||
+            !("user" in parsed) ||
+            typeof parsed.user !== "object" ||
+            parsed.user === null
+        ) {
+            throw new Error("Invalid session structure");
         }
+
+        return parsed as StoredSession;
+    } catch {
+        clearStoredSession();
+        return null;
+    }
+};
+
+// Membersihkan session dan memberi tahu AuthContext.
+const clearStoredSession = () => {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+
+    window.dispatchEvent(
+        new Event("stockflow:session-expired"),
+    );
+};
+
+// Memastikan session belum berubah selama proses refresh.
+const isSameSession = (
+    current: StoredSession | null,
+    previous: StoredSession,
+): boolean => {
+    return (
+        current !== null &&
+        current.accessToken === previous.accessToken &&
+        current.refreshToken === previous.refreshToken
+    );
+};
+
+// Request interceptor.
+api.interceptors.request.use((config) => {
+    const session = getStoredSession();
+
+    if (session) {
+        config.headers.Authorization = `Bearer ${session.accessToken}`;
     }
 
     return config;
 });
 
+// Response interceptor.
 api.interceptors.response.use(
     (response) => response,
     async (error) => {
-        const originalRequest = error.config as RetryRequestConfig;
+        const originalRequest = error.config as
+            | RetryRequestConfig
+            | undefined;
 
         if (
             error.response?.status !== 401 ||
@@ -60,47 +116,62 @@ api.interceptors.response.use(
 
         originalRequest._retry = true;
 
-        const storedSession = localStorage.getItem(AUTH_STORAGE_KEY);
+        const session = getStoredSession();
 
-        if (!storedSession) {
+        if (!session) {
             return Promise.reject(error);
         }
 
         try {
-            const session: StoredSession = JSON.parse(storedSession);
-
+            // Jika refresh sedang berlangsung, gunakan promise yang sama.
             if (!refreshPromise) {
                 refreshPromise = refreshAccessToken(session.refreshToken)
-                .then((data) => {
-                    const newSession: StoredSession = {
-                        accessToken: data.access_token,
-                        refreshToken: data.refresh_token,
-                        user: data.user,
-                    };
+                    .then((data) => {
+                        const currentSession = getStoredSession();
 
-                    localStorage.setItem(
-                        AUTH_STORAGE_KEY,
-                        JSON.stringify(newSession),
-                    );
+                        // Jangan menimpa session baru atau session yang sudah logout.
+                        if (!isSameSession(currentSession, session)) {
+                            throw new Error(
+                                "Session sudah berubah. Refresh dibatalkan.",
+                            );
+                        }
 
-                    return data.access_token;
-                })
-                .finally(() => {
-                    refreshPromise = null;
-                });
+                        const newSession: StoredSession = {
+                            accessToken: data.access_token,
+                            refreshToken: data.refresh_token,
+                            user: data.user,
+                        };
+
+                        localStorage.setItem(
+                            AUTH_STORAGE_KEY,
+                            JSON.stringify(newSession),
+                        );
+
+                        return newSession;
+                    })
+                    .finally(() => {
+                        refreshPromise = null;
+                    });
             }
 
-            const newAccessToken = await refreshPromise;
+            const newSession = await refreshPromise;
 
-            originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+            originalRequest.headers.Authorization =
+                `Bearer ${newSession.accessToken}`;
 
             return api(originalRequest);
         } catch (refreshError) {
-            localStorage.removeItem(AUTH_STORAGE_KEY);
+            const currentSession = getStoredSession();
 
-            window.dispatchEvent(
-                new Event("stockflow:session-expired"),
-            );
+            // Hanya hapus session jika refresh ditolak karena
+            // refresh token tidak valid atau sudah kedaluwarsa.
+            if (
+                axios.isAxiosError(refreshError) &&
+                refreshError.response?.status === 401 &&
+                isSameSession(currentSession, session)
+            ) {
+                clearStoredSession();
+            }
 
             return Promise.reject(refreshError);
         }

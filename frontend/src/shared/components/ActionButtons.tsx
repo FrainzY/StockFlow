@@ -16,7 +16,8 @@ const ActionButtons = ({
             <button
                 type="button"
                 onClick={onEdit}
-                className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-600 hover:bg-blue-100"
+                disabled={isPending}
+                className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-600 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
                 Edit
             </button>
