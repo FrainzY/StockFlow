@@ -80,7 +80,14 @@ func main() {
 	)
 	inventoryHandler := handler.NewInventoryHandler(inventoryService)
 
-	stockInRepository := repository.NewStockInRepository(db)
+	notificationRepository := repository.NewNotificationRepository(db)
+	notificationService := service.NewNotificationService(notificationRepository)
+	notificationHandler := handler.NewNotificationHandler(notificationService)
+
+	stockInRepository := repository.NewStockInRepository(
+		db,
+		notificationRepository,
+	)
 	stockInService := service.NewStockInService(
 		stockInRepository,
 		productRepository,
@@ -88,7 +95,10 @@ func main() {
 	)
 	stockInHandler := handler.NewStockInHandler(stockInService)
 
-	stockOutRepository := repository.NewStockOutRepository(db)
+	stockOutRepository := repository.NewStockOutRepository(
+		db,
+		notificationRepository,
+	)
 	stockOutService := service.NewStockOutService(
 		stockOutRepository,
 		productRepository,
@@ -96,26 +106,28 @@ func main() {
 	)
 	stockOutHandler := handler.NewStockOutHandler(stockOutService)
 
-	stockAdjustmentRepository := repository.NewStockAdjustmentRepository(db)
-
+	stockAdjustmentRepository := repository.NewStockAdjustmentRepository(
+		db,
+		notificationRepository,
+	)
 	stockAdjustmentService := service.NewStockAdjustmentService(
 		stockAdjustmentRepository,
 		productRepository,
 		warehouseRepository,
 	)
-
 	stockAdjustmentHandler := handler.NewStockAdjustmentHandler(
 		stockAdjustmentService,
 	)
 
-	stockTransferRepository := repository.NewStockTransferRepository(db)
-
+	stockTransferRepository := repository.NewStockTransferRepository(
+		db,
+		notificationRepository,
+	)
 	stockTransferService := service.NewStockTransferService(
 		stockTransferRepository,
 		productRepository,
 		warehouseRepository,
 	)
-
 	stockTransferHandler := handler.NewStockTransferHandler(
 		stockTransferService,
 	)
@@ -143,6 +155,7 @@ func main() {
 		stockTransferHandler,
 		dashboardHandler,
 		transactionHandler,
+		notificationHandler,
 	)
 
 	server := &http.Server{

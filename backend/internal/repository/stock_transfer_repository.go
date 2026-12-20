@@ -60,16 +60,21 @@ type StockTransferDetailItem struct {
 }
 
 type StockTransferRepository struct {
-	db *pgxpool.Pool
+	db               *pgxpool.Pool
+	notificationRepo *NotificationRepository
+}
+
+func NewStockTransferRepository(
+	db *pgxpool.Pool,
+	notificationRepo *NotificationRepository,
+) *StockTransferRepository {
+	return &StockTransferRepository{
+		db:               db,
+		notificationRepo: notificationRepo,
+	}
 }
 
 var ErrTransferInsufficientStock = errors.New("stok tidak mencukupi")
-
-func NewStockTransferRepository(db *pgxpool.Pool) *StockTransferRepository {
-	return &StockTransferRepository{
-		db: db,
-	}
-}
 
 func (r *StockTransferRepository) Create(
 	ctx context.Context,
@@ -86,19 +91,22 @@ func (r *StockTransferRepository) Create(
 	var transactionID int64
 
 	err = tx.QueryRow(ctx, `
-        INSERT INTO stock_transactions (
-            transaction_number,
-            type,
-            status,
-            source_warehouse_id,
-            destination_warehouse_id,
-            created_by,
-            reason,
-            notes
-        )
-        VALUES ($1, 'TRANSFER', 'POSTED', $2, $3, $4, NULLIF($5, ''), NULLIF($6, ''))
-        RETURNING id
-    `,
+		INSERT INTO stock_transactions (
+			transaction_number,
+			type,
+			status,
+			source_warehouse_id,
+			destination_warehouse_id,
+			created_by,
+			reason,
+			notes
+		)
+		VALUES (
+			$1, 'TRANSFER', 'POSTED', $2, $3, $4,
+			NULLIF($5, ''), NULLIF($6, '')
+		)
+		RETURNING id
+	`,
 		params.TransactionNumber,
 		params.SourceWarehouseID,
 		params.DestinationWarehouseID,
@@ -108,12 +116,14 @@ func (r *StockTransferRepository) Create(
 	).Scan(&transactionID)
 
 	if err != nil {
-		return 0, fmt.Errorf("gagal menyimpan transaction header: %w", err)
+		return 0, fmt.Errorf(
+			"gagal menyimpan transaction header: %w",
+			err,
+		)
 	}
 
-	// 2. Sort items to reduce deadlock risk.
-	items := make([]StockTransferItem, len(params.Items))
-	copy(items, params.Items)
+	// 2. Sort items to ensure deterministic product lock ordering.
+	items := append([]StockTransferItem(nil), params.Items...)
 
 	sort.Slice(items, func(i, j int) bool {
 		return items[i].ProductID < items[j].ProductID
@@ -121,48 +131,46 @@ func (r *StockTransferRepository) Create(
 
 	// 3. Process each product.
 	for _, item := range items {
-		// Insert transaction item.
+		// 4. Lock product row before changing inventory.
+		var productID int64
+
+		err = tx.QueryRow(ctx, `
+			SELECT id
+			FROM products
+			WHERE id = $1
+			FOR UPDATE
+		`, item.ProductID).Scan(&productID)
+
+		if err != nil {
+			return 0, fmt.Errorf(
+				"gagal mengunci product ID %d: %w",
+				item.ProductID,
+				err,
+			)
+		}
+
+		// 5. Insert transaction item.
 		_, err = tx.Exec(ctx, `
-            INSERT INTO stock_transaction_items (
-                transaction_id,
-                product_id,
-                quantity
-            )
-            VALUES ($1, $2, $3)
-        `,
+			INSERT INTO stock_transaction_items (
+				transaction_id,
+				product_id,
+				quantity
+			)
+			VALUES ($1, $2, $3)
+		`,
 			transactionID,
 			item.ProductID,
 			item.Quantity,
 		)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal menyimpan transaction item: %w", err)
-		}
-
-		// 4. Ensure inventory rows exist in both warehouses.
-		for _, warehouseID := range []int64{
-			params.SourceWarehouseID,
-			params.DestinationWarehouseID,
-		} {
-			_, err = tx.Exec(ctx, `
-                INSERT INTO inventory_stocks (
-                    product_id,
-                    warehouse_id,
-                    quantity
-                )
-                VALUES ($1, $2, 0)
-                ON CONFLICT (product_id, warehouse_id) DO NOTHING
-            `,
-				item.ProductID,
-				warehouseID,
+			return 0, fmt.Errorf(
+				"gagal menyimpan transaction item: %w",
+				err,
 			)
-
-			if err != nil {
-				return 0, fmt.Errorf("gagal menyiapkan inventory: %w", err)
-			}
 		}
 
-		// 5. Lock both inventory rows in deterministic order.
+		// 6. Ensure inventory rows exist in both warehouses.
 		warehouseIDs := []int64{
 			params.SourceWarehouseID,
 			params.DestinationWarehouseID,
@@ -172,24 +180,50 @@ func (r *StockTransferRepository) Create(
 			return warehouseIDs[i] < warehouseIDs[j]
 		})
 
+		for _, warehouseID := range warehouseIDs {
+			_, err = tx.Exec(ctx, `
+				INSERT INTO inventory_stocks (
+					product_id,
+					warehouse_id,
+					quantity
+				)
+				VALUES ($1, $2, 0)
+				ON CONFLICT (product_id, warehouse_id) DO NOTHING
+			`,
+				item.ProductID,
+				warehouseID,
+			)
+
+			if err != nil {
+				return 0, fmt.Errorf(
+					"gagal menyiapkan inventory: %w",
+					err,
+				)
+			}
+		}
+
+		// 7. Lock both inventory rows in deterministic order.
 		balances := make(map[int64]decimal.Decimal, 2)
 
 		for _, warehouseID := range warehouseIDs {
 			var balance decimal.Decimal
 
 			err = tx.QueryRow(ctx, `
-                SELECT quantity
-                FROM inventory_stocks
-                WHERE product_id = $1
-                    AND warehouse_id = $2
-                FOR UPDATE
-            `,
+				SELECT quantity
+				FROM inventory_stocks
+				WHERE product_id = $1
+					AND warehouse_id = $2
+				FOR UPDATE
+			`,
 				item.ProductID,
 				warehouseID,
 			).Scan(&balance)
 
 			if err != nil {
-				return 0, fmt.Errorf("gagal mengunci inventory: %w", err)
+				return 0, fmt.Errorf(
+					"gagal mengunci inventory: %w",
+					err,
+				)
 			}
 
 			balances[warehouseID] = balance
@@ -197,7 +231,7 @@ func (r *StockTransferRepository) Create(
 
 		sourceBalance := balances[params.SourceWarehouseID]
 
-		// 6. Validate source stock.
+		// 8. Validate source stock.
 		if sourceBalance.LessThan(item.Quantity) {
 			return 0, fmt.Errorf(
 				"%w untuk product ID %d: tersedia %s, dibutuhkan %s",
@@ -208,59 +242,65 @@ func (r *StockTransferRepository) Create(
 			)
 		}
 
-		// 7. Deduct source inventory.
+		// 9. Deduct source inventory.
 		var sourceBalanceAfter decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
-            UPDATE inventory_stocks
-            SET
-                quantity = quantity - $1,
-                updated_at = NOW()
-            WHERE product_id = $2
-                AND warehouse_id = $3
-            RETURNING quantity
-        `,
+			UPDATE inventory_stocks
+			SET
+				quantity = quantity - $1,
+				updated_at = NOW()
+			WHERE product_id = $2
+				AND warehouse_id = $3
+			RETURNING quantity
+		`,
 			item.Quantity,
 			item.ProductID,
 			params.SourceWarehouseID,
 		).Scan(&sourceBalanceAfter)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal mengurangi stok warehouse asal: %w", err)
+			return 0, fmt.Errorf(
+				"gagal mengurangi stok warehouse asal: %w",
+				err,
+			)
 		}
 
-		// 8. Add destination inventory.
+		// 10. Add destination inventory.
 		var destinationBalanceAfter decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
-            UPDATE inventory_stocks
-            SET
-                quantity = quantity + $1,
-                updated_at = NOW()
-            WHERE product_id = $2
-                AND warehouse_id = $3
-            RETURNING quantity
-        `,
+			UPDATE inventory_stocks
+			SET
+				quantity = quantity + $1,
+				updated_at = NOW()
+			WHERE product_id = $2
+				AND warehouse_id = $3
+			RETURNING quantity
+		`,
 			item.Quantity,
 			item.ProductID,
 			params.DestinationWarehouseID,
 		).Scan(&destinationBalanceAfter)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal menambahkan stok warehouse tujuan: %w", err)
+			return 0, fmt.Errorf(
+				"gagal menambahkan stok warehouse tujuan: %w",
+				err,
+			)
 		}
 
-		// 9. Insert negative movement for source warehouse.
+		// 11. Insert negative movement for source warehouse.
 		_, err = tx.Exec(ctx, `
-            INSERT INTO stock_movements (
-                transaction_id,
-                product_id,
-                warehouse_id,
-                quantity_change,
-                balance_after
-            )
-            VALUES ($1, $2, $3, $4, $5)
-        `,
+			INSERT INTO stock_movements (
+				transaction_id,
+				product_id,
+				warehouse_id,
+				quantity_change,
+				balance_after
+			)
+			VALUES ($1, $2, $3, $4, $5)
+		`,
 			transactionID,
 			item.ProductID,
 			params.SourceWarehouseID,
@@ -269,20 +309,23 @@ func (r *StockTransferRepository) Create(
 		)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal menyimpan movement warehouse asal: %w", err)
+			return 0, fmt.Errorf(
+				"gagal menyimpan movement warehouse asal: %w",
+				err,
+			)
 		}
 
-		// 10. Insert positive movement for destination warehouse.
+		// 12. Insert positive movement for destination warehouse.
 		_, err = tx.Exec(ctx, `
-            INSERT INTO stock_movements (
-                transaction_id,
-                product_id,
-                warehouse_id,
-                quantity_change,
-                balance_after
-            )
-            VALUES ($1, $2, $3, $4, $5)
-        `,
+			INSERT INTO stock_movements (
+				transaction_id,
+				product_id,
+				warehouse_id,
+				quantity_change,
+				balance_after
+			)
+			VALUES ($1, $2, $3, $4, $5)
+		`,
 			transactionID,
 			item.ProductID,
 			params.DestinationWarehouseID,
@@ -291,13 +334,41 @@ func (r *StockTransferRepository) Create(
 		)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal menyimpan movement warehouse tujuan: %w", err)
+			return 0, fmt.Errorf(
+				"gagal menyimpan movement warehouse tujuan: %w",
+				err,
+			)
 		}
 	}
 
-	// 11. Commit transaction.
+	// 13. Create Stock Transfer notification.
+	err = r.notificationRepo.CreateForAdminsAndManagers(
+		ctx,
+		tx,
+		params.CreatedBy,
+		"Stock Transfer Baru",
+		fmt.Sprintf(
+			"Transaksi stock transfer %s berhasil dibuat.",
+			params.TransactionNumber,
+		),
+		"STOCK_TRANSFER",
+		"STOCK_TRANSFER",
+		transactionID,
+	)
+
+	if err != nil {
+		return 0, fmt.Errorf(
+			"gagal membuat notifikasi stock transfer: %w",
+			err,
+		)
+	}
+
+	// 14. Commit transaction.
 	if err := tx.Commit(ctx); err != nil {
-		return 0, fmt.Errorf("gagal commit stock transfer: %w", err)
+		return 0, fmt.Errorf(
+			"gagal commit stock transfer: %w",
+			err,
+		)
 	}
 
 	return transactionID, nil

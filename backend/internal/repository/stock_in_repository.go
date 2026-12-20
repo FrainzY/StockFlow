@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -65,12 +66,17 @@ type StockInDetailItem struct {
 }
 
 type StockInRepository struct {
-	db *pgxpool.Pool
+	db               *pgxpool.Pool
+	notificationRepo *NotificationRepository
 }
 
-func NewStockInRepository(db *pgxpool.Pool) *StockInRepository {
+func NewStockInRepository(
+	db *pgxpool.Pool,
+	notificationRepo *NotificationRepository,
+) *StockInRepository {
 	return &StockInRepository{
-		db: db,
+		db:               db,
+		notificationRepo: notificationRepo,
 	}
 }
 
@@ -80,7 +86,7 @@ func (r *StockInRepository) Create(
 ) (int64, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("gagal memuat transaksi: %w", err)
+		return 0, fmt.Errorf("gagal memulai transaksi: %w", err)
 	}
 
 	defer tx.Rollback(ctx)
@@ -109,12 +115,40 @@ func (r *StockInRepository) Create(
 	).Scan(&transactionID)
 
 	if err != nil {
-		return 0, fmt.Errorf("gagal menyimpan transaction header: %w", err)
+		return 0, fmt.Errorf(
+			"gagal menyimpan transaction header: %w",
+			err,
+		)
 	}
 
-	// 2. Process each item.
-	for _, item := range params.Items {
-		// Insert transaction item.
+	// 2. Sort items to ensure deterministic product lock ordering.
+	items := append([]StockInItem(nil), params.Items...)
+
+	sort.Slice(items, func(i, j int) bool {
+		return items[i].ProductID < items[j].ProductID
+	})
+
+	// 3. Process each item.
+	for _, item := range items {
+		// 4. Lock product row to serialize stock changes for this product.
+		var productID int64
+
+		err = tx.QueryRow(ctx, `
+			SELECT id
+			FROM products
+			WHERE id = $1
+			FOR UPDATE
+		`, item.ProductID).Scan(&productID)
+
+		if err != nil {
+			return 0, fmt.Errorf(
+				"gagal mengunci product ID %d: %w",
+				item.ProductID,
+				err,
+			)
+		}
+
+		// 5. Insert transaction item.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_transaction_items (
 				transaction_id,
@@ -129,10 +163,13 @@ func (r *StockInRepository) Create(
 		)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal menyimpan transaction item: %w", err)
+			return 0, fmt.Errorf(
+				"gagal menyimpan transaction item: %w",
+				err,
+			)
 		}
 
-		// 3. Add stock to inventory.
+		// 6. Add stock to inventory.
 		var balanceAfter decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -154,10 +191,13 @@ func (r *StockInRepository) Create(
 		).Scan(&balanceAfter)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal memperbarui inventory: %w", err)
+			return 0, fmt.Errorf(
+				"gagal memperbarui inventory: %w",
+				err,
+			)
 		}
 
-		// 4. Insert stock movement.
+		// 7. Insert stock movement.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_movements (
 				transaction_id,
@@ -176,12 +216,41 @@ func (r *StockInRepository) Create(
 		)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal menyimpan stock movement: %w", err)
+			return 0, fmt.Errorf(
+				"gagal menyimpan stock movement: %w",
+				err,
+			)
 		}
 	}
 
+	// 8. Create Stock In notification.
+	err = r.notificationRepo.CreateForAdminsAndManagers(
+		ctx,
+		tx,
+		params.CreatedBy,
+		"Stock In Baru",
+		fmt.Sprintf(
+			"Transaksi stock in %s berhasil dibuat.",
+			params.TransactionNumber,
+		),
+		"STOCK_IN",
+		"STOCK_IN",
+		transactionID,
+	)
+
+	if err != nil {
+		return 0, fmt.Errorf(
+			"gagal membuat notifikasi stock in: %w",
+			err,
+		)
+	}
+
+	// 9. Commit transaction.
 	if err := tx.Commit(ctx); err != nil {
-		return 0, fmt.Errorf("gagal commit stock in: %w", err)
+		return 0, fmt.Errorf(
+			"gagal commit stock in: %w",
+			err,
+		)
 	}
 
 	return transactionID, nil

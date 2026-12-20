@@ -1,7 +1,8 @@
-import { Bell, LogOut, UserRound } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../features/auth/context/auth.context";
+import NotificationBell from "../../features/notifications/components/notification-bell";
 
 const Header = () => {
     const navigate = useNavigate();
@@ -26,15 +27,7 @@ const Header = () => {
 
             {/* User Actions */}
             <div className="flex items-center gap-5">
-                <button
-                type="button"
-                className="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
-                aria-label="Notifications"
-                >
-                    <Bell size={20} />
-
-                    <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500" />
-                </button>
+                <NotificationBell />
 
                 <div className="h-8 w-px bg-slate-200" />
 

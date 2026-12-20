@@ -70,16 +70,19 @@ type StockAdjustmentDetailItem struct {
 }
 
 type StockAdjustmentRepository struct {
-	db *pgxpool.Pool
+	db               *pgxpool.Pool
+	notificationRepo *NotificationRepository
 }
 
 var ErrAdjustmentNoChanges = errors.New("tidak ada perubahan stok pada adjustment")
 
 func NewStockAdjustmentRepository(
 	db *pgxpool.Pool,
+	notificationRepo *NotificationRepository,
 ) *StockAdjustmentRepository {
 	return &StockAdjustmentRepository{
-		db: db,
+		db:               db,
+		notificationRepo: notificationRepo,
 	}
 }
 
@@ -118,7 +121,10 @@ func (r *StockAdjustmentRepository) Create(
 	).Scan(&transactionID)
 
 	if err != nil {
-		return 0, fmt.Errorf("gagal menyimpan transaction header: %w", err)
+		return 0, fmt.Errorf(
+			"gagal menyimpan transaction header: %w",
+			err,
+		)
 	}
 
 	// 2. Sort items to ensure deterministic lock ordering.
@@ -132,7 +138,51 @@ func (r *StockAdjustmentRepository) Create(
 
 	// 3. Process each item.
 	for _, item := range items {
-		// Ensure inventory row exists.
+		// 4. Lock product row and get minimum stock.
+		var (
+			minStock    decimal.Decimal
+			productName string
+			productSKU  string
+		)
+
+		err = tx.QueryRow(ctx, `
+			SELECT min_stock, name, sku
+			FROM products
+			WHERE id = $1
+			FOR UPDATE
+		`, item.ProductID).Scan(
+			&minStock,
+			&productName,
+			&productSKU,
+		)
+
+		if err != nil {
+			return 0, fmt.Errorf(
+				"gagal mengunci product ID %d: %w",
+				item.ProductID,
+				err,
+			)
+		}
+
+		// 5. Get total stock across active warehouses before adjustment.
+		var totalStockBefore decimal.Decimal
+
+		err = tx.QueryRow(ctx, `
+			SELECT COALESCE(SUM(i.quantity), 0)
+			FROM inventory_stocks i
+			JOIN warehouses w ON w.id = i.warehouse_id
+			WHERE i.product_id = $1
+				AND w.status = 'active'
+		`, item.ProductID).Scan(&totalStockBefore)
+
+		if err != nil {
+			return 0, fmt.Errorf(
+				"gagal menghitung total stok sebelum adjustment: %w",
+				err,
+			)
+		}
+
+		// 6. Ensure inventory row exists.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO inventory_stocks (
 				product_id,
@@ -148,10 +198,13 @@ func (r *StockAdjustmentRepository) Create(
 		)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal menyiapkan inventory: %w", err)
+			return 0, fmt.Errorf(
+				"gagal menyiapkan inventory: %w",
+				err,
+			)
 		}
 
-		// 4. Lock and get current balance.
+		// 7. Lock and get current balance.
 		var currentBalance decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -166,10 +219,13 @@ func (r *StockAdjustmentRepository) Create(
 		).Scan(&currentBalance)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal mengambil saldo inventory: %w", err)
+			return 0, fmt.Errorf(
+				"gagal mengambil saldo inventory: %w",
+				err,
+			)
 		}
 
-		// 5. Calculate adjustment difference.
+		// 8. Calculate adjustment difference.
 		difference := item.ActualQuantity.Sub(currentBalance)
 
 		if difference.IsZero() {
@@ -178,7 +234,7 @@ func (r *StockAdjustmentRepository) Create(
 
 		changedItems++
 
-		// 6. Insert transaction item.
+		// 9. Insert transaction item.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_transaction_items (
 				transaction_id,
@@ -193,15 +249,19 @@ func (r *StockAdjustmentRepository) Create(
 		)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal menyimpan transaction item: %w", err)
+			return 0, fmt.Errorf(
+				"gagal menyimpan transaction item: %w",
+				err,
+			)
 		}
 
-		// 7. Update inventory balance.
+		// 10. Update inventory balance.
 		var balanceAfter decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
 			UPDATE inventory_stocks
-			SET quantity = $1,
+			SET
+				quantity = $1,
 				updated_at = NOW()
 			WHERE product_id = $2
 				AND warehouse_id = $3
@@ -213,10 +273,13 @@ func (r *StockAdjustmentRepository) Create(
 		).Scan(&balanceAfter)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal memperbarui inventory: %w", err)
+			return 0, fmt.Errorf(
+				"gagal memperbarui inventory: %w",
+				err,
+			)
 		}
 
-		// 8. Insert stock movement.
+		// 11. Insert stock movement.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_movements (
 				transaction_id,
@@ -235,16 +298,95 @@ func (r *StockAdjustmentRepository) Create(
 		)
 
 		if err != nil {
-			return 0, fmt.Errorf("gagal menyimpan stock movement: %w", err)
+			return 0, fmt.Errorf(
+				"gagal menyimpan stock movement: %w",
+				err,
+			)
+		}
+
+		// 12. Get total stock across active warehouses after adjustment.
+		var totalStockAfter decimal.Decimal
+
+		err = tx.QueryRow(ctx, `
+			SELECT COALESCE(SUM(i.quantity), 0)
+			FROM inventory_stocks i
+			JOIN warehouses w ON w.id = i.warehouse_id
+			WHERE i.product_id = $1
+				AND w.status = 'active'
+		`, item.ProductID).Scan(&totalStockAfter)
+
+		if err != nil {
+			return 0, fmt.Errorf(
+				"gagal menghitung total stok setelah adjustment: %w",
+				err,
+			)
+		}
+
+		// 13. Create low stock notification when crossing the threshold.
+		if totalStockBefore.GreaterThanOrEqual(minStock) &&
+			totalStockAfter.LessThan(minStock) {
+
+			message := fmt.Sprintf(
+				"Stok produk %s (%s) sekarang %s, berada di bawah batas minimum %s.",
+				productName,
+				productSKU,
+				totalStockAfter.StringFixed(2),
+				minStock.StringFixed(2),
+			)
+
+			err = r.notificationRepo.CreateForAdminsAndManagers(
+				ctx,
+				tx,
+				params.CreatedBy,
+				"Stok Menipis",
+				message,
+				"LOW_STOCK",
+				"PRODUCT",
+				item.ProductID,
+			)
+
+			if err != nil {
+				return 0, fmt.Errorf(
+					"gagal membuat notifikasi low stock: %w",
+					err,
+				)
+			}
 		}
 	}
 
+	// 14. Ensure at least one item was changed.
 	if changedItems == 0 {
 		return 0, ErrAdjustmentNoChanges
 	}
 
+	// 15. Create Stock Adjustment notification.
+	err = r.notificationRepo.CreateForAdminsAndManagers(
+		ctx,
+		tx,
+		params.CreatedBy,
+		"Penyesuaian Stok Baru",
+		fmt.Sprintf(
+			"Transaksi stock adjustment %s berhasil dibuat.",
+			params.TransactionNumber,
+		),
+		"STOCK_ADJUSTMENT",
+		"STOCK_ADJUSTMENT",
+		transactionID,
+	)
+
+	if err != nil {
+		return 0, fmt.Errorf(
+			"gagal membuat notifikasi stock adjustment: %w",
+			err,
+		)
+	}
+
+	// 16. Commit transaction.
 	if err := tx.Commit(ctx); err != nil {
-		return 0, fmt.Errorf("gagal commit stock adjustment: %w", err)
+		return 0, fmt.Errorf(
+			"gagal commit stock adjustment: %w",
+			err,
+		)
 	}
 
 	return transactionID, nil

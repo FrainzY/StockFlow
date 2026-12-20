@@ -25,6 +25,7 @@ func New(
 	stockTransferHandler *handler.StockTransferHandler,
 	dashboardHandler *handler.DashboardHandler,
 	transactionHandler *handler.TransactionHandler,
+	notificationHandler *handler.NotificationHandler,
 ) *gin.Engine {
 	r := gin.New()
 
@@ -243,6 +244,16 @@ func New(
 			transactions := protected.Group("/transactions")
 			{
 				transactions.GET("", transactionHandler.GetAll)
+			}
+
+			// Notifications
+			notifications := protected.Group("/notifications")
+			{
+				notifications.GET("", notificationHandler.GetAll)
+				notifications.GET("/unread-count", notificationHandler.GetUnreadCount)
+
+				notifications.PATCH("/:id/read", notificationHandler.MarkAsRead)
+				notifications.PATCH("/read-all", notificationHandler.MarkAllAsRead)
 			}
 		}
 	}

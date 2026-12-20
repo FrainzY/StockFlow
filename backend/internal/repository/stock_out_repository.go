@@ -66,12 +66,17 @@ type StockOutDetailItem struct {
 }
 
 type StockOutRepository struct {
-	db *pgxpool.Pool
+	db               *pgxpool.Pool
+	notificationRepo *NotificationRepository
 }
 
-func NewStockOutRepository(db *pgxpool.Pool) *StockOutRepository {
+func NewStockOutRepository(
+	db *pgxpool.Pool,
+	notificationRepo *NotificationRepository,
+) *StockOutRepository {
 	return &StockOutRepository{
-		db: db,
+		db:               db,
+		notificationRepo: notificationRepo,
 	}
 }
 
@@ -125,7 +130,51 @@ func (r *StockOutRepository) Create(
 
 	// 2. Process each item.
 	for _, item := range items {
-		// Insert transaction item.
+		// 3. Lock product row to serialize stock changes for this product.
+		var (
+			minStock    decimal.Decimal
+			productName string
+			productSKU  string
+		)
+
+		err = tx.QueryRow(ctx, `
+			SELECT min_stock, name, sku
+			FROM products
+			WHERE id = $1
+			FOR UPDATE
+		`, item.ProductID).Scan(
+			&minStock,
+			&productName,
+			&productSKU,
+		)
+
+		if err != nil {
+			return 0, fmt.Errorf(
+				"gagal mengunci product ID %d: %w",
+				item.ProductID,
+				err,
+			)
+		}
+
+		// 4. Get total stock across active warehouses before deduction.
+		var totalStockBefore decimal.Decimal
+
+		err = tx.QueryRow(ctx, `
+			SELECT COALESCE(SUM(i.quantity), 0)
+			FROM inventory_stocks i
+			JOIN warehouses w ON w.id = i.warehouse_id
+			WHERE i.product_id = $1
+				AND w.status = 'active'
+		`, item.ProductID).Scan(&totalStockBefore)
+
+		if err != nil {
+			return 0, fmt.Errorf(
+				"gagal menghitung total stok sebelum stock out: %w",
+				err,
+			)
+		}
+
+		// 5. Insert transaction item.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_transaction_items (
 				transaction_id,
@@ -143,7 +192,7 @@ func (r *StockOutRepository) Create(
 			return 0, fmt.Errorf("gagal menyimpan transaction item: %w", err)
 		}
 
-		// 3. Lock inventory row and get current balance.
+		// 6. Lock inventory row and get current balance.
 		var currentBalance decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -158,7 +207,7 @@ func (r *StockOutRepository) Create(
 		).Scan(&currentBalance)
 
 		if err != nil {
-			if err == pgx.ErrNoRows {
+			if errors.Is(err, pgx.ErrNoRows) {
 				return 0, fmt.Errorf(
 					"stok tidak ditemukan untuk product ID %d",
 					item.ProductID,
@@ -168,7 +217,7 @@ func (r *StockOutRepository) Create(
 			return 0, fmt.Errorf("gagal mengunci inventory: %w", err)
 		}
 
-		// 4. Validate available stock.
+		// 7. Validate available stock.
 		if currentBalance.LessThan(item.Quantity) {
 			return 0, fmt.Errorf(
 				"%w untuk product ID %d: tersedia %s, dibutuhkan %s",
@@ -179,7 +228,7 @@ func (r *StockOutRepository) Create(
 			)
 		}
 
-		// 5. Deduct inventory stock.
+		// 8. Deduct inventory stock.
 		var balanceAfter decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -200,7 +249,7 @@ func (r *StockOutRepository) Create(
 			return 0, fmt.Errorf("gagal mengurangi inventory: %w", err)
 		}
 
-		// 6. Insert negative stock movement.
+		// 9. Insert negative stock movement.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_movements (
 				transaction_id,
@@ -221,9 +270,77 @@ func (r *StockOutRepository) Create(
 		if err != nil {
 			return 0, fmt.Errorf("gagal menyimpan stock movement: %w", err)
 		}
+
+		// 10. Get total stock across active warehouses after deduction.
+		var totalStockAfter decimal.Decimal
+
+		err = tx.QueryRow(ctx, `
+			SELECT COALESCE(SUM(i.quantity), 0)
+			FROM inventory_stocks i
+			JOIN warehouses w ON w.id = i.warehouse_id
+			WHERE i.product_id = $1
+				AND w.status = 'active'
+		`, item.ProductID).Scan(&totalStockAfter)
+
+		if err != nil {
+			return 0, fmt.Errorf(
+				"gagal menghitung total stok setelah stock out: %w",
+				err,
+			)
+		}
+
+		// 11. Create low stock notification when crossing the threshold.
+		if totalStockBefore.GreaterThanOrEqual(minStock) &&
+			totalStockAfter.LessThan(minStock) {
+
+			message := fmt.Sprintf(
+				"Stok produk %s (%s) sekarang %s, berada di bawah batas minimum %s.",
+				productName,
+				productSKU,
+				totalStockAfter.StringFixed(2),
+				minStock.StringFixed(2),
+			)
+
+			err = r.notificationRepo.CreateForAdminsAndManagers(
+				ctx,
+				tx,
+				params.CreatedBy,
+				"Stok Menipis",
+				message,
+				"LOW_STOCK",
+				"PRODUCT",
+				item.ProductID,
+			)
+
+			if err != nil {
+				return 0, fmt.Errorf(
+					"gagal membuat notifikasi low stock: %w",
+					err,
+				)
+			}
+		}
 	}
 
-	// 7. Commit transaction.
+	// 12. Create Stock Out notification.
+	err = r.notificationRepo.CreateForAdminsAndManagers(
+		ctx,
+		tx,
+		params.CreatedBy,
+		"Stock Out Baru",
+		fmt.Sprintf(
+			"Transaksi stock out %s berhasil dibuat.",
+			params.TransactionNumber,
+		),
+		"STOCK_OUT",
+		"STOCK_OUT",
+		transactionID,
+	)
+
+	if err != nil {
+		return 0, fmt.Errorf("gagal membuat notifikasi stock out: %w", err)
+	}
+
+	// 13. Commit transaction.
 	if err := tx.Commit(ctx); err != nil {
 		return 0, fmt.Errorf("gagal commit stock out: %w", err)
 	}
