@@ -10,8 +10,11 @@ import {
     ArrowDownToLine,
     ArrowUpFromLine,
     ClipboardList,
-    History
+    History,
+    Users,
 } from "lucide-react";
+
+import { useAuth } from "../../features/auth/context/auth.context";
 
 const menuItems = [
     {
@@ -72,6 +75,14 @@ const menuItems = [
 ];
 
 const Sidebar = () => {
+    const { session } = useAuth();
+
+    const isAdmin = session?.user.role === "admin";
+
+    const visibleMenuItems = menuItems.filter((item) => {
+        return isAdmin || item.path !== "/users";
+    });
+
     return (
         <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
             {/* Logo */}
@@ -93,12 +104,12 @@ const Sidebar = () => {
             </div>
 
             {/* Navigation */}
-            <nav className="flex-1 space-y-1 px-4 py-6">
+            <nav className="flex-1 space-y-1 overflow-y-auto px-4 py-6">
                 <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Main Menu
                 </p>
 
-                {menuItems.map((item) => {
+                {visibleMenuItems.map((item) => {
                     const Icon = item.icon;
 
                     return (
@@ -118,6 +129,30 @@ const Sidebar = () => {
                         </NavLink>
                     );
                 })}
+
+                {isAdmin && (
+                    <>
+                        <div className="my-4 border-t border-slate-200" />
+
+                        <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                            Administration
+                        </p>
+
+                        <NavLink
+                            to="/users"
+                            className={({ isActive }) =>
+                                `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+                                    isActive
+                                        ? "bg-blue-50 text-blue-700"
+                                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                                }`
+                            }
+                        >
+                            <Users size={19} />
+                            <span>User Management</span>
+                        </NavLink>
+                    </>
+                )}
             </nav>
 
             {/* Footer */}

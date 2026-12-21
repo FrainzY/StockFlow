@@ -26,6 +26,7 @@ func New(
 	dashboardHandler *handler.DashboardHandler,
 	transactionHandler *handler.TransactionHandler,
 	notificationHandler *handler.NotificationHandler,
+	userHandler *handler.UserHandler,
 ) *gin.Engine {
 	r := gin.New()
 
@@ -254,6 +255,16 @@ func New(
 
 				notifications.PATCH("/:id/read", notificationHandler.MarkAsRead)
 				notifications.PATCH("/read-all", notificationHandler.MarkAllAsRead)
+			}
+
+			// User Management (Admin Only)
+			users := protected.Group("/users")
+			users.Use(middleware.RequireRoles("admin"))
+			{
+				users.GET("", userHandler.GetAll)
+				users.POST("", userHandler.Create)
+				users.PUT("/:id", userHandler.Update)
+				users.PATCH("/:id/status", userHandler.UpdateStatus)
 			}
 		}
 	}

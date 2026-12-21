@@ -52,6 +52,12 @@ func main() {
 	)
 	authHandler := handler.NewAuthHandler(authService)
 
+	userService := service.NewUserService(
+		db,
+		userRepository,
+	)
+	userHandler := handler.NewUserHandler(userService)
+
 	categoryRepository := repository.NewCategoryRepository(db)
 	categoryService := service.NewCategoryService(categoryRepository)
 	categoryHandler := handler.NewCategoryHandler(categoryService)
@@ -156,6 +162,7 @@ func main() {
 		dashboardHandler,
 		transactionHandler,
 		notificationHandler,
+		userHandler,
 	)
 
 	server := &http.Server{

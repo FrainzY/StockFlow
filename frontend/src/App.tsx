@@ -62,6 +62,10 @@ const StockTransfersPage = lazy(
     () => import("./features/stock-transfers/pages/StockTransfersPage")
 );
 
+const UsersPage = lazy(
+    () => import("./features/users/components/UsersPage")
+);
+
 function App() {
     return (
         <BrowserRouter>
@@ -94,6 +98,13 @@ function App() {
                                 path="/dashboard"
                                 element={<DashboardPage />}
                             />
+
+                            <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+                                <Route
+                                    path="/users"
+                                    element={<UsersPage />}
+                                />
+                            </Route>
 
                             <Route
                                 path="/products"
