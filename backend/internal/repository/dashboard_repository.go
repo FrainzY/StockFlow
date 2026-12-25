@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/shopspring/decimal"
@@ -30,15 +32,15 @@ type LowStockProduct struct {
 }
 
 type RecentTransaction struct {
-	ID                   int64   `json:"id"`
-	TransactionNumber    string  `json:"transaction_number"`
-	Type                 string  `json:"type"`
-	Status               string  `json:"status"`
-	SourceWarehouse      string  `json:"source_warehouse"`
-	DestinationWarehouse *string `json:"destination_warehouse"`
-	CreatedBy            string  `json:"created_by"`
-	Reason               string  `json:"reason"`
-	CreatedAt            string  `json:"created_at"`
+	ID                   int64     `json:"id"`
+	TransactionNumber    string    `json:"transaction_number"`
+	Type                 string    `json:"type"`
+	Status               string    `json:"status"`
+	SourceWarehouse      string    `json:"source_warehouse"`
+	DestinationWarehouse *string   `json:"destination_warehouse"`
+	CreatedBy            string    `json:"created_by"`
+	Reason               string    `json:"reason"`
+	CreatedAt            time.Time `json:"created_at"`
 }
 
 type DashboardRepository struct {
@@ -61,39 +63,41 @@ func (r *DashboardRepository) GetSummary(
 			(
 				SELECT COUNT(*)
 				FROM products
-				WHERE status = 'active'
+				WHERE LOWER(BTRIM(status)) = 'active'
 			),
 			(
 				SELECT COUNT(*)
 				FROM warehouses
-				WHERE status = 'active'
+				WHERE LOWER(BTRIM(status)) = 'active'
 			),
 			(
 				SELECT COALESCE(SUM(i.quantity), 0)
 				FROM inventory_stocks i
 				JOIN warehouses w ON w.id = i.warehouse_id
-				WHERE w.status = 'active'
+				WHERE LOWER(BTRIM(w.status)) = 'active'
 			),
 			(
 				SELECT COUNT(*)
 				FROM (
 					SELECT
 						p.id,
-						p.min_stock,
-						COALESCE(SUM(i.quantity), 0) AS total_quantity
+						p.min_stock
 					FROM products p
-					LEFT JOIN inventory_stocks i ON i.product_id = p.id
+					LEFT JOIN inventory_stocks i
+						ON i.product_id = p.id
 					LEFT JOIN warehouses w
 						ON w.id = i.warehouse_id
-						AND w.status = 'active'
-					WHERE p.status = 'active'
+						AND LOWER(BTRIM(w.status)) = 'active'
+					WHERE LOWER(BTRIM(p.status)) = 'active'
 					GROUP BY p.id, p.min_stock
-					HAVING COALESCE(SUM(
-						CASE
-							WHEN w.id IS NOT NULL THEN i.quantity
-							ELSE 0
-						END
-					), 0) < p.min_stock
+					HAVING COALESCE(
+						SUM(
+							CASE
+								WHEN w.id IS NOT NULL THEN i.quantity
+								ELSE 0
+							END
+						), 0
+					) < p.min_stock
 				) low_stock
 			),
 			(
@@ -101,7 +105,8 @@ func (r *DashboardRepository) GetSummary(
 				FROM stock_transactions
 				WHERE type = 'IN' AND status = 'POSTED'
 			),
-			(	SELECT COUNT(*)
+			(
+				SELECT COUNT(*)
 				FROM stock_transactions
 				WHERE type = 'OUT' AND status = 'POSTED'
 			),
@@ -127,7 +132,10 @@ func (r *DashboardRepository) GetSummary(
 	)
 
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf(
+			"gagal mengambil ringkasan dashboard: %w",
+			err,
+		)
 	}
 
 	return &summary, nil
@@ -145,12 +153,16 @@ func (r *DashboardRepository) FindLowStock(
 		FROM (
 			SELECT p.id
 			FROM products p
+			JOIN categories c
+				ON c.id = p.category_id
+			JOIN units u
+				ON u.id = p.unit_id
 			LEFT JOIN inventory_stocks i
 				ON i.product_id = p.id
 			LEFT JOIN warehouses w
 				ON w.id = i.warehouse_id
-				AND w.status = 'active'
-			WHERE p.status = 'active'
+				AND LOWER(BTRIM(w.status)) = 'active'
+			WHERE LOWER(BTRIM(p.status)) = 'active'
 				AND (
 					$1 = ''
 					OR p.sku ILIKE '%' || $1 || '%'
@@ -169,7 +181,10 @@ func (r *DashboardRepository) FindLowStock(
 	`, search).Scan(&total)
 
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf(
+			"gagal menghitung produk low stock: %w",
+			err,
+		)
 	}
 
 	rows, err := r.db.Query(ctx, `
@@ -197,20 +212,28 @@ func (r *DashboardRepository) FindLowStock(
 				), 0
 			) AS shortage
 		FROM products p
-		JOIN categories c ON c.id = p.category_id
-		JOIN units u ON u.id = p.unit_id
+		JOIN categories c
+			ON c.id = p.category_id
+		JOIN units u
+			ON u.id = p.unit_id
 		LEFT JOIN inventory_stocks i
 			ON i.product_id = p.id
 		LEFT JOIN warehouses w
 			ON w.id = i.warehouse_id
-			AND w.status = 'active'
-		WHERE p.status = 'active'
+			AND LOWER(BTRIM(w.status)) = 'active'
+		WHERE LOWER(BTRIM(p.status)) = 'active'
 			AND (
 				$1 = ''
 				OR p.sku ILIKE '%' || $1 || '%'
 				OR p.name ILIKE '%' || $1 || '%'
 			)
-		GROUP BY p.id, p.sku, p.name, c.name, u.symbol, p.min_stock
+		GROUP BY
+			p.id,
+			p.sku,
+			p.name,
+			c.name,
+			u.symbol,
+			p.min_stock
 		HAVING COALESCE(
 			SUM(
 				CASE
@@ -219,12 +242,15 @@ func (r *DashboardRepository) FindLowStock(
 				END
 			), 0
 		) < p.min_stock
-		ORDER BY shortage DESC, p.name ASC
+		ORDER BY shortage DESC, p.name ASC, p.id ASC
 		LIMIT $2 OFFSET $3
 	`, search, limit, offset)
 
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf(
+			"gagal mengambil produk low stock: %w",
+			err,
+		)
 	}
 	defer rows.Close()
 
@@ -244,14 +270,20 @@ func (r *DashboardRepository) FindLowStock(
 			&product.Shortage,
 		)
 		if err != nil {
-			return nil, 0, err
+			return nil, 0, fmt.Errorf(
+				"gagal membaca data produk low stock: %w",
+				err,
+			)
 		}
 
 		products = append(products, product)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf(
+			"terjadi kesalahan saat membaca produk low stock: %w",
+			err,
+		)
 	}
 
 	return products, total, nil
@@ -264,38 +296,44 @@ func (r *DashboardRepository) FindRecentTransactions(
 	var total int64
 
 	err := r.db.QueryRow(ctx, `
-        SELECT COUNT(*)
-        FROM stock_transactions
-    `).Scan(&total)
+		SELECT COUNT(*)
+		FROM stock_transactions
+	`).Scan(&total)
 
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf(
+			"gagal menghitung transaksi terbaru: %w",
+			err,
+		)
 	}
 
 	rows, err := r.db.Query(ctx, `
-        SELECT
-            st.id,
-            st.transaction_number,
-            st.type,
-            st.status,
-            COALESCE(sw.name, ''),
-            dw.name,
-            COALESCE(u.name, ''),
-            COALESCE(st.reason, ''),
-            st.created_at::text
-        FROM stock_transactions st
-        LEFT JOIN warehouses sw
-            ON sw.id = st.source_warehouse_id
-        LEFT JOIN warehouses dw
-            ON dw.id = st.destination_warehouse_id
-        LEFT JOIN users u
-            ON u.id = st.created_by
-        ORDER BY st.created_at DESC, st.id DESC
-        LIMIT $1 OFFSET $2
-    `, limit, offset)
+		SELECT
+			st.id,
+			st.transaction_number,
+			st.type,
+			st.status,
+			COALESCE(sw.name, ''),
+			dw.name,
+			COALESCE(u.name, ''),
+			COALESCE(st.reason, ''),
+			st.created_at
+		FROM stock_transactions st
+		LEFT JOIN warehouses sw
+			ON sw.id = st.source_warehouse_id
+		LEFT JOIN warehouses dw
+			ON dw.id = st.destination_warehouse_id
+		LEFT JOIN users u
+			ON u.id = st.created_by
+		ORDER BY st.created_at DESC, st.id DESC
+		LIMIT $1 OFFSET $2
+	`, limit, offset)
 
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf(
+			"gagal mengambil transaksi terbaru: %w",
+			err,
+		)
 	}
 	defer rows.Close()
 
@@ -316,14 +354,20 @@ func (r *DashboardRepository) FindRecentTransactions(
 			&transaction.CreatedAt,
 		)
 		if err != nil {
-			return nil, 0, err
+			return nil, 0, fmt.Errorf(
+				"gagal membaca data transaksi terbaru: %w",
+				err,
+			)
 		}
 
 		transactions = append(transactions, transaction)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf(
+			"terjadi kesalahan saat membaca transaksi terbaru: %w",
+			err,
+		)
 	}
 
 	return transactions, total, nil

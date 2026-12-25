@@ -1,9 +1,11 @@
 package handler
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -38,15 +40,19 @@ func (h *TransactionHandler) GetAll(c *gin.Context) {
 	}
 
 	search := c.Query("search")
-	transactionType := c.Query("type")
+	transactionType := strings.ToUpper(
+		strings.TrimSpace(c.Query("type")),
+	)
 
 	if transactionType != "" {
 		switch transactionType {
 		case "IN", "OUT", "ADJUSTMENT", "TRANSFER":
 		default:
-			c.JSON(http.StatusBadRequest, gin.H{
-				"message": "tipe transaksi tidak valid",
-			})
+			respondError(
+				c,
+				http.StatusBadRequest,
+				"Tipe transaksi tidak valid",
+			)
 			return
 		}
 	}
@@ -59,26 +65,30 @@ func (h *TransactionHandler) GetAll(c *gin.Context) {
 		transactionType,
 	)
 	if err != nil {
-		log.Printf("ERROR GET TRANSACTIONS: %v", err)
+		if errors.Is(err, service.ErrTransactionInvalidPagination) {
+			respondError(
+				c,
+				http.StatusBadRequest,
+				"Pagination tidak valid",
+			)
+			return
+		}
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "gagal mengambil riwayat transaksi",
-		})
+		log.Printf("ERROR GetAll Transactions: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Gagal mengambil riwayat transaksi",
+		)
 		return
 	}
 
-	totalPages := int64(0)
-	if total > 0 {
-		totalPages = (total + int64(limit) - 1) / int64(limit)
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"data": results,
-		"pagination": gin.H{
-			"page":        page,
-			"limit":       limit,
-			"total":       total,
-			"total_pages": totalPages,
-		},
-	})
+	respondPaginated(
+		c,
+		results,
+		page,
+		limit,
+		total,
+	)
 }

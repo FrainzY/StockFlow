@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -41,19 +42,13 @@ type updateWarehouseStatusRequest struct {
 func (h *WarehouseHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "page harus berupa angka",
-		})
+		respondError(c, http.StatusBadRequest, "Page harus berupa angka")
 		return
 	}
 
 	limit, err := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "limit harus berupa angka",
-		})
+		respondError(c, http.StatusBadRequest, "Limit harus berupa angka")
 		return
 	}
 
@@ -70,24 +65,13 @@ func (h *WarehouseHandler) GetAll(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   warehouses,
-		"meta": gin.H{
-			"page":  page,
-			"limit": limit,
-			"total": total,
-		},
-	})
+	respondPaginated(c, warehouses, page, limit, total)
 }
 
 func (h *WarehouseHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID warehouse tidak valid",
-		})
+		respondError(c, http.StatusBadRequest, "ID warehouse tidak valid")
 		return
 	}
 
@@ -100,20 +84,14 @@ func (h *WarehouseHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   warehouse,
-	})
+	respondSuccess(c, http.StatusOK, "", warehouse)
 }
 
 func (h *WarehouseHandler) Create(c *gin.Context) {
 	var req createWarehouseRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &req); err != nil {
+		respondError(c, http.StatusBadRequest, "Format request tidak valid")
 		return
 	}
 
@@ -128,30 +106,25 @@ func (h *WarehouseHandler) Create(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
-		"status":  "success",
-		"message": "Warehouse berhasil dibuat",
-		"data":    warehouse,
-	})
+	respondSuccess(
+		c,
+		http.StatusCreated,
+		"Warehouse berhasil dibuat",
+		warehouse,
+	)
 }
 
 func (h *WarehouseHandler) Update(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID warehouse tidak valid",
-		})
+		respondError(c, http.StatusBadRequest, "ID warehouse tidak valid")
 		return
 	}
 
 	var req updateWarehouseRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &req); err != nil {
+		respondError(c, http.StatusBadRequest, "Format request tidak valid")
 		return
 	}
 
@@ -167,38 +140,34 @@ func (h *WarehouseHandler) Update(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "Warehouse berhasil diperbarui",
-		"data":    warehouse,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Warehouse berhasil diperbarui",
+		warehouse,
+	)
 }
 
 func (h *WarehouseHandler) UpdateStatus(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID warehouse tidak valid",
-		})
+		respondError(c, http.StatusBadRequest, "ID warehouse tidak valid")
 		return
 	}
 
 	var req updateWarehouseStatusRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &req); err != nil {
+		respondError(c, http.StatusBadRequest, "Format request tidak valid")
 		return
 	}
 
 	if req.IsActive == nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Field is_active wajib diisi",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Field is_active wajib diisi",
+		)
 		return
 	}
 
@@ -212,20 +181,18 @@ func (h *WarehouseHandler) UpdateStatus(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "Status warehouse berhasil diperbarui",
-		"data":    warehouse,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Status warehouse berhasil diperbarui",
+		warehouse,
+	)
 }
 
 func (h *WarehouseHandler) handleError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, service.ErrWarehouseNotFound):
-		c.JSON(http.StatusNotFound, gin.H{
-			"status":  "error",
-			"message": err.Error(),
-		})
+		respondError(c, http.StatusNotFound, err.Error())
 
 	case errors.Is(err, service.ErrWarehouseCodeEmpty),
 		errors.Is(err, service.ErrWarehouseCodeTooLong),
@@ -234,15 +201,15 @@ func (h *WarehouseHandler) handleError(c *gin.Context, err error) {
 		errors.Is(err, service.ErrWarehouseLocationTooLong),
 		errors.Is(err, service.ErrWarehouseDuplicateCode),
 		errors.Is(err, service.ErrInvalidPagination):
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": err.Error(),
-		})
+		respondError(c, http.StatusBadRequest, err.Error())
 
 	default:
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "Terjadi kesalahan pada server",
-		})
+		log.Printf("ERROR WarehouseHandler: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan pada server",
+		)
 	}
 }

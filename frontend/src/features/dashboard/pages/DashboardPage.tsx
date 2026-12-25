@@ -6,9 +6,9 @@ import {
 } from "lucide-react";
 
 import { useDashboardSummary } from "../hooks/useDashboardSummary";
-import StatCard from "./StatCard";
-import LowStockTable from "./LowStockTable";
-import RecentTransactions from "./RecentTransactions";
+import StatCard from "../components/StatCard";
+import LowStockTable from "../components/LowStockTable";
+import RecentTransactions from "../components/RecentTransactions";
 
 const DashboardPage = () => {
     const {

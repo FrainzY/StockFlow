@@ -21,6 +21,8 @@ type WarehouseRepository struct {
 	db *pgxpool.Pool
 }
 
+var ErrWarehouseNotFound = errors.New("gudang tidak ditemukan")
+
 func NewWarehouseRepository(db *pgxpool.Pool) *WarehouseRepository {
 	return &WarehouseRepository{
 		db: db,
@@ -143,7 +145,7 @@ func (r *WarehouseRepository) Update(
 	ctx context.Context,
 	warehouse *Warehouse,
 ) error {
-	_, err := r.db.Exec(ctx, `
+	tag, err := r.db.Exec(ctx, `
 		UPDATE warehouses
 		SET
 			code = $1,
@@ -157,8 +159,15 @@ func (r *WarehouseRepository) Update(
 		warehouse.Location,
 		warehouse.ID,
 	)
+	if err != nil {
+		return err
+	}
 
-	return err
+	if tag.RowsAffected() == 0 {
+		return ErrWarehouseNotFound
+	}
+
+	return nil
 }
 
 func (r *WarehouseRepository) UpdateStatus(
@@ -166,15 +175,22 @@ func (r *WarehouseRepository) UpdateStatus(
 	id int64,
 	status string,
 ) error {
-	_, err := r.db.Exec(ctx, `
+	tag, err := r.db.Exec(ctx, `
 		UPDATE warehouses
 		SET
 			status = $1,
 			updated_at = NOW()
 		WHERE id = $2
 	`, status, id)
+	if err != nil {
+		return err
+	}
 
-	return err
+	if tag.RowsAffected() == 0 {
+		return ErrWarehouseNotFound
+	}
+
+	return nil
 }
 
 func (r *WarehouseRepository) IsDuplicateCode(
@@ -189,7 +205,7 @@ func (r *WarehouseRepository) IsDuplicateCode(
 			SELECT 1
 			FROM warehouses
 			WHERE LOWER(code) = LOWER($1)
-			AND id <> $2
+				AND id <> $2
 		)
 	`, code, excludeID).Scan(&exists)
 
@@ -203,10 +219,9 @@ func GetWarehouseUniqueViolation(err error) string {
 		return ""
 	}
 
-	switch pgErr.ConstraintName {
-	case "idx_warehouses_code_lower", "warehouses_code_key":
+	if pgErr.ConstraintName == "idx_warehouses_code_lower" {
 		return "code"
-	default:
-		return "unknown"
 	}
+
+	return ""
 }

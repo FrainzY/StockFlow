@@ -54,6 +54,7 @@ var (
 	ErrTransferDecimalPrecision  = errors.New("quantity maksimal 2 angka desimal")
 	ErrTransferQuantityOverflow  = errors.New("quantity melebihi batas maksimum")
 	ErrTransferInsufficientStock = errors.New("stok tidak mencukupi")
+	ErrTransferInvalidCreatedBy  = errors.New("created_by tidak valid")
 )
 
 func (s *StockTransferService) validateWarehouses(
@@ -79,7 +80,7 @@ func (s *StockTransferService) validateWarehouses(
 		return ErrTransferWarehouseNotFound
 	}
 
-	if !strings.EqualFold(source.Status, "ACTIVE") {
+	if !strings.EqualFold(strings.TrimSpace(source.Status), "ACTIVE") {
 		return fmt.Errorf("%w: %s", ErrTransferWarehouseInactive, source.Name)
 	}
 
@@ -93,7 +94,7 @@ func (s *StockTransferService) validateWarehouses(
 		return ErrTransferWarehouseNotFound
 	}
 
-	if !strings.EqualFold(destination.Status, "ACTIVE") {
+	if !strings.EqualFold(strings.TrimSpace(destination.Status), "ACTIVE") {
 		return fmt.Errorf("%w: %s", ErrTransferWarehouseInactive, destination.Name)
 	}
 
@@ -140,7 +141,7 @@ func (s *StockTransferService) validateItems(
 			)
 		}
 
-		if !strings.EqualFold(product.Status, "ACTIVE") {
+		if !strings.EqualFold(strings.TrimSpace(product.Status), "ACTIVE") {
 			return fmt.Errorf(
 				"%w: %s",
 				ErrTransferProductInactive,
@@ -156,7 +157,7 @@ func (s *StockTransferService) validateItems(
 			)
 		}
 
-		if item.Quantity.Exponent() < -2 {
+		if !item.Quantity.Equal(item.Quantity.Truncate(2)) {
 			return fmt.Errorf(
 				"%w: product ID %d",
 				ErrTransferDecimalPrecision,
@@ -180,6 +181,10 @@ func (s *StockTransferService) Create(
 	ctx context.Context,
 	input CreateStockTransferInput,
 ) (int64, error) {
+	if input.CreatedBy <= 0 {
+		return 0, ErrTransferInvalidCreatedBy
+	}
+
 	// 1. Validate warehouses.
 	if err := s.validateWarehouses(
 		ctx,
@@ -221,15 +226,25 @@ func (s *StockTransferService) Create(
 	// 5. Execute stock transfer.
 	transactionID, err := s.transferRepository.Create(ctx, params)
 	if err != nil {
-		if errors.Is(err, repository.ErrTransferInsufficientStock) {
-			return 0, fmt.Errorf(
-				"%w: %v",
-				ErrTransferInsufficientStock,
-				err,
-			)
-		}
+		switch {
+		case errors.Is(err, repository.ErrTransferWarehouseNotFound):
+			return 0, ErrTransferWarehouseNotFound
 
-		return 0, fmt.Errorf("gagal membuat stock transfer: %w", err)
+		case errors.Is(err, repository.ErrTransferWarehouseInactive):
+			return 0, ErrTransferWarehouseInactive
+
+		case errors.Is(err, repository.ErrTransferProductNotFound):
+			return 0, ErrTransferProductNotFound
+
+		case errors.Is(err, repository.ErrTransferProductInactive):
+			return 0, ErrTransferProductInactive
+
+		case errors.Is(err, repository.ErrTransferInsufficientStock):
+			return 0, ErrTransferInsufficientStock
+
+		default:
+			return 0, fmt.Errorf("gagal membuat stock transfer: %w", err)
+		}
 	}
 
 	return transactionID, nil
@@ -250,6 +265,12 @@ func (s *StockTransferService) GetAll(
 
 	if limit > 100 {
 		limit = 100
+	}
+
+	maxInt := int(^uint(0) >> 1)
+
+	if page-1 > maxInt/limit {
+		return nil, 0, errors.New("nomor halaman terlalu besar")
 	}
 
 	offset := (page - 1) * limit

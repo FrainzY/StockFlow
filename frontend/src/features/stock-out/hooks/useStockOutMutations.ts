@@ -9,10 +9,7 @@ import type {
     CreateStockOutPayload,
 } from "../types/stock-out.types";
 
-// ============================================
 // CREATE STOCK OUT
-// ============================================
-
 export const useCreateStockOut = () => {
     const queryClient = useQueryClient();
 

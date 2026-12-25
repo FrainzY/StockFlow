@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
-import { useCategories } from "../hooks/useCategories";
-import { useUnits } from "../hooks/useUnits";
+import { useCategories } from "../../categories/hooks/useCategories";
+import { useUnits } from "../../units/hooks/useUnits";
+
 import { useCreateProduct } from "../hooks/useCreateProduct";
 import { useUpdateProduct } from "../hooks/useUpdateProduct";
+
 import type { Product } from "../types/product.types";
 import { useToast } from "../../../shared/hooks/useToast";
 
@@ -22,11 +24,23 @@ const ProductFormModal = ({
     const {
         data: categoriesResponse,
         isPending: categoriesLoading,
-    } = useCategories();
+    } = useCategories({
+        page: 1,
+        limit: 100,
+        search: "",
+    });
 
     const categories = categoriesResponse?.data ?? [];
 
-    const { data: units, isPending: unitsLoading } = useUnits();
+    const {
+        data: unitsResponse,
+        isPending: unitsLoading,
+    } = useUnits({
+        page: 1,
+        limit: 100,
+    });
+
+    const units = unitsResponse?.data ?? [];
 
     const createProductMutation = useCreateProduct();
     const updateProductMutation = useUpdateProduct();

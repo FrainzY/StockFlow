@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"stockflow/backend/internal/service"
-
 	"github.com/gin-gonic/gin"
+
+	"stockflow/backend/internal/service"
 )
 
 type NotificationHandler struct {
@@ -26,14 +26,14 @@ func NewNotificationHandler(
 func (h *NotificationHandler) GetAll(c *gin.Context) {
 	userID, ok := getNotificationUserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"status":  "error",
-			"message": "identitas pengguna tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusUnauthorized,
+			"Identitas pengguna tidak valid",
+		)
 		return
 	}
 
-	// Validasi pagination
 	limit, offset, _ := parsePagination(c)
 
 	notifications, total, err := h.notificationService.GetAll(
@@ -43,18 +43,19 @@ func (h *NotificationHandler) GetAll(c *gin.Context) {
 		offset,
 	)
 	if err != nil {
-		log.Printf("ERROR GetAll Notifications: %v", err)
+		log.Printf("ERROR GetAll Notifications: %+v", err)
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "terjadi kesalahan saat mengambil notifikasi",
-		})
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat mengambil notifikasi",
+		)
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "success",
-		"message": "notifikasi berhasil diambil",
+		"message": "Notifikasi berhasil diambil",
 		"data":    notifications,
 		"pagination": gin.H{
 			"total":  total,
@@ -68,10 +69,11 @@ func (h *NotificationHandler) GetAll(c *gin.Context) {
 func (h *NotificationHandler) GetUnreadCount(c *gin.Context) {
 	userID, ok := getNotificationUserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"status":  "error",
-			"message": "identitas pengguna tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusUnauthorized,
+			"Identitas pengguna tidak valid",
+		)
 		return
 	}
 
@@ -80,41 +82,45 @@ func (h *NotificationHandler) GetUnreadCount(c *gin.Context) {
 		userID,
 	)
 	if err != nil {
-		log.Printf("ERROR GetUnreadCount Notifications: %v", err)
+		log.Printf("ERROR GetUnreadCount Notifications: %+v", err)
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "terjadi kesalahan saat mengambil jumlah notifikasi",
-		})
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat mengambil jumlah notifikasi",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "jumlah notifikasi belum dibaca berhasil diambil",
-		"data": gin.H{
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Jumlah notifikasi belum dibaca berhasil diambil",
+		gin.H{
 			"unread_count": count,
 		},
-	})
+	)
 }
 
 // MarkAsRead menandai satu notifikasi sebagai sudah dibaca.
 func (h *NotificationHandler) MarkAsRead(c *gin.Context) {
 	userID, ok := getNotificationUserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"status":  "error",
-			"message": "identitas pengguna tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusUnauthorized,
+			"Identitas pengguna tidak valid",
+		)
 		return
 	}
 
 	notificationID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || notificationID <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "notification ID tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Notification ID tidak valid",
+		)
 		return
 	}
 
@@ -124,37 +130,42 @@ func (h *NotificationHandler) MarkAsRead(c *gin.Context) {
 		notificationID,
 	)
 	if err != nil {
-		log.Printf("ERROR MarkAsRead Notification: %v", err)
+		log.Printf("ERROR MarkAsRead Notification: %+v", err)
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "terjadi kesalahan saat memperbarui notifikasi",
-		})
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat memperbarui notifikasi",
+		)
 		return
 	}
 
 	if !updated {
-		c.JSON(http.StatusNotFound, gin.H{
-			"status":  "error",
-			"message": "notifikasi tidak ditemukan atau sudah dibaca",
-		})
+		respondError(
+			c,
+			http.StatusNotFound,
+			"Notifikasi tidak ditemukan atau sudah dibaca",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "notifikasi berhasil ditandai sebagai dibaca",
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Notifikasi berhasil ditandai sebagai dibaca",
+		nil,
+	)
 }
 
 // MarkAllAsRead menandai seluruh notifikasi user sebagai sudah dibaca.
 func (h *NotificationHandler) MarkAllAsRead(c *gin.Context) {
 	userID, ok := getNotificationUserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"status":  "error",
-			"message": "identitas pengguna tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusUnauthorized,
+			"Identitas pengguna tidak valid",
+		)
 		return
 	}
 
@@ -163,22 +174,24 @@ func (h *NotificationHandler) MarkAllAsRead(c *gin.Context) {
 		userID,
 	)
 	if err != nil {
-		log.Printf("ERROR MarkAllAsRead Notifications: %v", err)
+		log.Printf("ERROR MarkAllAsRead Notifications: %+v", err)
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "terjadi kesalahan saat memperbarui seluruh notifikasi",
-		})
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat memperbarui seluruh notifikasi",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "seluruh notifikasi berhasil ditandai sebagai dibaca",
-		"data": gin.H{
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Seluruh notifikasi berhasil ditandai sebagai dibaca",
+		gin.H{
 			"updated_count": updatedCount,
 		},
-	})
+	)
 }
 
 // Mengambil user_id yang sebelumnya disimpan oleh AuthMiddleware.

@@ -40,6 +40,12 @@ func (s *WarehouseService) GetAll(
 		return nil, 0, ErrInvalidPagination
 	}
 
+	maxInt := int(^uint(0) >> 1)
+
+	if page-1 > maxInt/limit {
+		return nil, 0, ErrInvalidPagination
+	}
+
 	offset := (page - 1) * limit
 
 	return s.warehouseRepository.FindAll(
@@ -54,6 +60,10 @@ func (s *WarehouseService) GetByID(
 	ctx context.Context,
 	id int64,
 ) (*repository.Warehouse, error) {
+	if id <= 0 {
+		return nil, ErrWarehouseNotFound
+	}
+
 	warehouse, err := s.warehouseRepository.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -97,8 +107,7 @@ func (s *WarehouseService) Create(
 		Location: location,
 	}
 
-	err = s.warehouseRepository.Create(ctx, warehouse)
-	if err != nil {
+	if err := s.warehouseRepository.Create(ctx, warehouse); err != nil {
 		return nil, s.handleUniqueViolation(err)
 	}
 
@@ -118,13 +127,9 @@ func (s *WarehouseService) Update(
 		return nil, err
 	}
 
-	warehouse, err := s.warehouseRepository.FindByID(ctx, id)
+	warehouse, err := s.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
-	}
-
-	if warehouse == nil {
-		return nil, ErrWarehouseNotFound
 	}
 
 	exists, err := s.warehouseRepository.IsDuplicateCode(
@@ -144,8 +149,11 @@ func (s *WarehouseService) Update(
 	warehouse.Name = name
 	warehouse.Location = location
 
-	err = s.warehouseRepository.Update(ctx, warehouse)
-	if err != nil {
+	if err := s.warehouseRepository.Update(ctx, warehouse); err != nil {
+		if errors.Is(err, repository.ErrWarehouseNotFound) {
+			return nil, ErrWarehouseNotFound
+		}
+
 		return nil, s.handleUniqueViolation(err)
 	}
 
@@ -157,13 +165,9 @@ func (s *WarehouseService) UpdateStatus(
 	id int64,
 	isActive bool,
 ) (*repository.Warehouse, error) {
-	warehouse, err := s.warehouseRepository.FindByID(ctx, id)
+	warehouse, err := s.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
-	}
-
-	if warehouse == nil {
-		return nil, ErrWarehouseNotFound
 	}
 
 	status := "inactive"
@@ -171,8 +175,11 @@ func (s *WarehouseService) UpdateStatus(
 		status = "active"
 	}
 
-	err = s.warehouseRepository.UpdateStatus(ctx, id, status)
-	if err != nil {
+	if err := s.warehouseRepository.UpdateStatus(ctx, id, status); err != nil {
+		if errors.Is(err, repository.ErrWarehouseNotFound) {
+			return nil, ErrWarehouseNotFound
+		}
+
 		return nil, err
 	}
 

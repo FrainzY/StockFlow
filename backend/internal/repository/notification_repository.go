@@ -3,22 +3,23 @@ package repository
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Notification struct {
-	ID         int64   `json:"id"`
-	UserID     int64   `json:"user_id"`
-	Title      string  `json:"title"`
-	Message    string  `json:"message"`
-	Type       string  `json:"type"`
-	EntityType *string `json:"entity_type"`
-	EntityID   *int64  `json:"entity_id"`
-	IsRead     bool    `json:"is_read"`
-	CreatedAt  string  `json:"created_at"`
-	ReadAt     *string `json:"read_at"`
+	ID         int64      `json:"id"`
+	UserID     int64      `json:"user_id"`
+	Title      string     `json:"title"`
+	Message    string     `json:"message"`
+	Type       string     `json:"type"`
+	EntityType *string    `json:"entity_type"`
+	EntityID   *int64     `json:"entity_id"`
+	IsRead     bool       `json:"is_read"`
+	CreatedAt  time.Time  `json:"created_at"`
+	ReadAt     *time.Time `json:"read_at"`
 }
 
 type NotificationRepository struct {
@@ -63,8 +64,8 @@ func (r *NotificationRepository) FindAll(
 			entity_type,
 			entity_id,
 			is_read,
-			created_at::text,
-			read_at::text
+			created_at,
+			read_at
 		FROM notifications
 		WHERE user_id = $1
 		ORDER BY created_at DESC, id DESC
@@ -72,7 +73,10 @@ func (r *NotificationRepository) FindAll(
 	`, userID, limit, offset)
 
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf(
+			"gagal mengambil notifikasi: %w",
+			err,
+		)
 	}
 	defer rows.Close()
 
@@ -95,7 +99,10 @@ func (r *NotificationRepository) FindAll(
 		)
 
 		if err != nil {
-			return nil, 0, err
+			return nil, 0, fmt.Errorf(
+				"gagal mengambil notifikasi: %w",
+				err,
+			)
 		}
 
 		notifications = append(notifications, notification)
@@ -196,8 +203,8 @@ func (r *NotificationRepository) CreateForAdminsAndManagers(
 			$5,
 			$6
 		FROM users
-		WHERE status = 'active'
-			AND role IN ('admin', 'manager')
+		WHERE LOWER(BTRIM(status)) = 'active'
+			AND LOWER(BTRIM(role)) IN ('admin', 'manager')
 			AND id <> $1
 	`,
 		actorID,

@@ -19,6 +19,7 @@ var (
 	ErrStockInWarehouseNotFound        = errors.New("warehouse tujuan tidak ditemukan")
 	ErrStockInWarehouseInactive        = errors.New("warehouse tujuan tidak aktif")
 	ErrStockInItemsRequired            = errors.New("minimal harus ada satu item")
+	ErrStockInItemsLimitExceeded       = errors.New("maksimal 100 item dalam satu transaksi")
 	ErrStockInProductNotFound          = errors.New("produk tidak ditemukan")
 	ErrStockInProductInactive          = errors.New("produk tidak aktif")
 	ErrStockInDuplicateProduct         = errors.New("produk tidak boleh muncul lebih dari satu kali")
@@ -26,6 +27,7 @@ var (
 	ErrStockInInvalidQuantityPrecision = errors.New("quantity maksimal 2 angka desimal")
 	ErrStockInInvalidQuantityRange     = errors.New("quantity melebihi batas maksimum")
 	ErrStockInNotFound                 = errors.New("stock in tidak ditemukan")
+	ErrStockInInvalidCreatedBy         = errors.New("created_by tidak valid")
 )
 
 var maxStockInQuantity = decimal.New(999999999999999, -2)
@@ -60,6 +62,10 @@ func (s *StockInService) Create(
 	ctx context.Context,
 	input StockInInput,
 ) (int64, error) {
+	if input.CreatedBy <= 0 {
+		return 0, ErrStockInInvalidCreatedBy
+	}
+
 	// 1. Validate destination warehouse ID.
 	if input.DestinationWarehouseID <= 0 {
 		return 0, ErrStockInWarehouseRequired
@@ -79,13 +85,17 @@ func (s *StockInService) Create(
 		return 0, ErrStockInWarehouseNotFound
 	}
 
-	if !strings.EqualFold(warehouse.Status, "ACTIVE") {
+	if !strings.EqualFold(strings.TrimSpace(warehouse.Status), "active") {
 		return 0, ErrStockInWarehouseInactive
 	}
 
 	// 3. Validate items.
 	if len(input.Items) == 0 {
 		return 0, ErrStockInItemsRequired
+	}
+
+	if len(input.Items) > 100 {
+		return 0, ErrStockInItemsLimitExceeded
 	}
 
 	seenProducts := make(map[int64]bool, len(input.Items))
@@ -125,7 +135,7 @@ func (s *StockInService) Create(
 			return 0, ErrStockInProductNotFound
 		}
 
-		if !strings.EqualFold(product.Status, "ACTIVE") {
+		if !strings.EqualFold(strings.TrimSpace(product.Status), "ACTIVE") {
 			return 0, ErrStockInProductInactive
 		}
 	}
@@ -148,8 +158,24 @@ func (s *StockInService) Create(
 			Items:                  input.Items,
 		},
 	)
+
 	if err != nil {
-		return 0, fmt.Errorf("gagal membuat stock in: %w", err)
+		switch {
+		case errors.Is(err, repository.ErrStockInWarehouseNotFound):
+			return 0, ErrStockInWarehouseNotFound
+
+		case errors.Is(err, repository.ErrStockInWarehouseInactive):
+			return 0, ErrStockInWarehouseInactive
+
+		case errors.Is(err, repository.ErrStockInProductNotFound):
+			return 0, ErrStockInProductNotFound
+
+		case errors.Is(err, repository.ErrStockInProductInactive):
+			return 0, ErrStockInProductInactive
+
+		default:
+			return 0, fmt.Errorf("gagal membuat stock in: %w", err)
+		}
 	}
 
 	return transactionID, nil
@@ -166,6 +192,12 @@ func (s *StockInService) GetAll(
 	}
 
 	// 2. Calculate offset.
+	maxInt := int(^uint(0) >> 1)
+
+	if page-1 > maxInt/limit {
+		return nil, 0, ErrInvalidPagination
+	}
+
 	offset := (page - 1) * limit
 
 	// 3. Normalize search keyword.

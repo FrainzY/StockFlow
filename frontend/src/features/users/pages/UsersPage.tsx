@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { useUsers } from "../hooks/useUsers";
 import { useUpdateUserStatus } from "../hooks/useUserMutations";
 import type { User } from "../types/user.types";
-import UserFormModal from "./UserFormModal";
 
 import Pagination from "../../../shared/components/Pagination";
 import SearchInput from "../../../shared/components/SearchInput";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 import { useToast } from "../../../shared/hooks/useToast";
 import { useAuth } from "../../auth/context/auth.context";
+import UserFormModal from "../components/UserFormModal";
 
 const UsersPage = () => {
     const { session } = useAuth();

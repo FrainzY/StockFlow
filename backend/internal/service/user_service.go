@@ -37,17 +37,20 @@ type UpdateUserInput struct {
 }
 
 type UserService struct {
-	db             *pgxpool.Pool
-	userRepository *repository.UserRepository
+	db                     *pgxpool.Pool
+	userRepository         *repository.UserRepository
+	refreshTokenRepository *repository.RefreshTokenRepository
 }
 
 func NewUserService(
 	db *pgxpool.Pool,
 	userRepository *repository.UserRepository,
+	refreshTokenRepository *repository.RefreshTokenRepository,
 ) *UserService {
 	return &UserService{
-		db:             db,
-		userRepository: userRepository,
+		db:                     db,
+		userRepository:         userRepository,
+		refreshTokenRepository: refreshTokenRepository,
 	}
 }
 
@@ -59,6 +62,10 @@ func (s *UserService) GetAll(
 ) ([]repository.User, int64, error) {
 	if limit <= 0 {
 		limit = 10
+	}
+
+	if limit > 100 {
+		limit = 100
 	}
 
 	if offset < 0 {
@@ -204,8 +211,13 @@ func (s *UserService) Update(
 	}
 
 	// Admin aktif terakhir tidak boleh diturunkan role-nya.
-	isActiveAdmin := strings.EqualFold(currentUser.Role, "admin") &&
-		strings.EqualFold(currentUser.Status, "active")
+	isActiveAdmin := strings.EqualFold(
+		strings.TrimSpace(currentUser.Role),
+		"admin",
+	) && strings.EqualFold(
+		strings.TrimSpace(currentUser.Status),
+		"active",
+	)
 
 	isDemotingAdmin := !strings.EqualFold(role, "admin")
 
@@ -219,6 +231,11 @@ func (s *UserService) Update(
 			return nil, ErrLastActiveAdmin
 		}
 	}
+
+	roleChanged := !strings.EqualFold(
+		strings.TrimSpace(currentUser.Role),
+		role,
+	)
 
 	currentUser.Name = name
 	currentUser.Email = email
@@ -234,6 +251,19 @@ func (s *UserService) Update(
 		}
 
 		return nil, fmt.Errorf("gagal memperbarui user: %w", err)
+	}
+
+	if roleChanged {
+		if err := s.refreshTokenRepository.RevokeAllByUserIDTx(
+			ctx,
+			tx,
+			userID,
+		); err != nil {
+			return nil, fmt.Errorf(
+				"gagal mencabut refresh token user: %w",
+				err,
+			)
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -289,8 +319,13 @@ func (s *UserService) UpdateStatus(
 		return fmt.Errorf("gagal mengambil data user: %w", err)
 	}
 
-	isActiveAdmin := strings.EqualFold(currentUser.Role, "admin") &&
-		strings.EqualFold(currentUser.Status, "active")
+	isActiveAdmin := strings.EqualFold(
+		strings.TrimSpace(currentUser.Role),
+		"admin",
+	) && strings.EqualFold(
+		strings.TrimSpace(currentUser.Status),
+		"active",
+	)
 
 	isDeactivating := status == "inactive"
 
@@ -316,6 +351,19 @@ func (s *UserService) UpdateStatus(
 		}
 
 		return fmt.Errorf("gagal memperbarui status user: %w", err)
+	}
+
+	if isDeactivating {
+		if err := s.refreshTokenRepository.RevokeAllByUserIDTx(
+			ctx,
+			tx,
+			userID,
+		); err != nil {
+			return fmt.Errorf(
+				"gagal mencabut refresh token user: %w",
+				err,
+			)
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {

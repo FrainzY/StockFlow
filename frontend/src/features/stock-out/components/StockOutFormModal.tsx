@@ -33,10 +33,7 @@ const StockOutFormModal = ({
 
     const { showToast } = useToast();
 
-    // ============================================
     // FETCH DATA
-    // ============================================
-
     const {
         data: productData,
         isLoading: isLoadingProducts,
@@ -67,10 +64,7 @@ const StockOutFormModal = ({
 
     const isPending = createMutation.isPending;
 
-    // ============================================
     // FILTER DATA
-    // ============================================
-
     const products = (productData?.products ?? []).filter(
         (product) => product.status.toLowerCase() === "active",
     );
@@ -90,10 +84,7 @@ const StockOutFormModal = ({
         return inventory && Number(inventory.quantity) > 0;
     });
 
-    // ============================================
     // GET AVAILABLE STOCK
-    // ============================================
-
     const getAvailableStock = (productId: number) => {
         const inventory = inventories.find(
             (item) => item.product_id === productId,
@@ -102,10 +93,7 @@ const StockOutFormModal = ({
         return inventory ? Number(inventory.quantity) : 0;
     };
 
-    // ============================================
     // ITEM HANDLERS
-    // ============================================
-
     const handleWarehouseChange = (value: string) => {
         setWarehouseId(value);
 
@@ -158,10 +146,7 @@ const StockOutFormModal = ({
         );
     };
 
-    // ============================================
     // SUBMIT HANDLER
-    // ============================================
-
     const handleSubmit = () => {
         if (isPending) {
             return;

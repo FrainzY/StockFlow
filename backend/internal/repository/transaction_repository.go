@@ -99,6 +99,8 @@ func (r *TransactionRepository) FindAll(
 			ON sw.id = st.source_warehouse_id
 		LEFT JOIN warehouses dw
 			ON dw.id = st.destination_warehouse_id
+		INNER JOIN users u
+			ON u.id = st.created_by
 		WHERE
 			($1 = '' OR
 				st.transaction_number ILIKE '%' || $1 || '%' OR

@@ -26,19 +26,21 @@ func NewInventoryHandler(
 func (h *InventoryHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "parameter page tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter page tidak valid",
+		)
 		return
 	}
 
 	limit, err := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "parameter limit tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter limit tidak valid",
+		)
 		return
 	}
 
@@ -52,38 +54,41 @@ func (h *InventoryHandler) GetAll(c *gin.Context) {
 	)
 	if err != nil {
 		if errors.Is(err, service.ErrInvalidPagination) {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"status":  "error",
-				"message": err.Error(),
-			})
+			respondError(
+				c,
+				http.StatusBadRequest,
+				err.Error(),
+			)
 			return
 		}
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "gagal mengambil data inventory",
-		})
+		log.Printf("ERROR GetAll Inventory: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Gagal mengambil data inventory",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   inventories,
-		"meta": gin.H{
-			"page":  page,
-			"limit": limit,
-			"total": total,
-		},
-	})
+	respondPaginated(
+		c,
+		inventories,
+		page,
+		limit,
+		total,
+	)
 }
 
 func (h *InventoryHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil || id < 1 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID inventory tidak valid",
-		})
+	if err != nil || id <= 0 {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"ID inventory tidak valid",
+		)
 		return
 	}
 
@@ -93,33 +98,40 @@ func (h *InventoryHandler) GetByID(c *gin.Context) {
 	)
 	if err != nil {
 		if errors.Is(err, service.ErrInventoryNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{
-				"status":  "error",
-				"message": err.Error(),
-			})
+			respondError(
+				c,
+				http.StatusNotFound,
+				err.Error(),
+			)
 			return
 		}
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "gagal mengambil detail inventory",
-		})
+		log.Printf("ERROR GetByID Inventory: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Gagal mengambil detail inventory",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   inventory,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"",
+		inventory,
+	)
 }
 
 func (h *InventoryHandler) GetByProductID(c *gin.Context) {
 	productID, err := strconv.ParseInt(c.Param("productId"), 10, 64)
-	if err != nil || productID < 1 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID produk tidak valid",
-		})
+	if err != nil || productID <= 0 {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"ID produk tidak valid",
+		)
 		return
 	}
 
@@ -129,35 +141,40 @@ func (h *InventoryHandler) GetByProductID(c *gin.Context) {
 	)
 	if err != nil {
 		if errors.Is(err, service.ErrInventoryProductNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{
-				"status":  "error",
-				"message": err.Error(),
-			})
+			respondError(
+				c,
+				http.StatusNotFound,
+				err.Error(),
+			)
 			return
 		}
 
-		log.Printf("ERROR GetProductId Inventory: %+v", err)
+		log.Printf("ERROR GetByProductID Inventory: %+v", err)
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "gagal mengambil inventory produk",
-		})
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Gagal mengambil inventory produk",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   inventories,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"",
+		inventories,
+	)
 }
 
 func (h *InventoryHandler) GetByWarehouseID(c *gin.Context) {
 	warehouseID, err := strconv.ParseInt(c.Param("warehouseId"), 10, 64)
-	if err != nil || warehouseID < 1 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID warehouse tidak valid",
-		})
+	if err != nil || warehouseID <= 0 {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"ID warehouse tidak valid",
+		)
 		return
 	}
 
@@ -167,22 +184,28 @@ func (h *InventoryHandler) GetByWarehouseID(c *gin.Context) {
 	)
 	if err != nil {
 		if errors.Is(err, service.ErrInventoryWarehouseNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{
-				"status":  "error",
-				"message": err.Error(),
-			})
+			respondError(
+				c,
+				http.StatusNotFound,
+				err.Error(),
+			)
 			return
 		}
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "gagal mengambil inventory warehouse",
-		})
+		log.Printf("ERROR GetByWarehouseID Inventory: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Gagal mengambil inventory warehouse",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   inventories,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"",
+		inventories,
+	)
 }

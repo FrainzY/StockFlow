@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -18,15 +19,25 @@ import (
 	"stockflow/backend/internal/service"
 )
 
+const (
+	shutdownTimeout = 10 * time.Second
+)
+
 func main() {
+	if err := run(); err != nil {
+		log.Fatalf("aplikasi berhenti: %v", err)
+	}
+}
+
+func run() error {
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("gagal memuat konfigurasi: %v", err)
+		return fmt.Errorf("gagal memuat konfigurasi: %w", err)
 	}
 
 	db, err := database.NewPostgresPool(cfg)
 	if err != nil {
-		log.Fatalf("gagal membuat koneksi ke database: %v", err)
+		return fmt.Errorf("gagal membuat koneksi database: %w", err)
 	}
 	defer db.Close()
 
@@ -37,12 +48,13 @@ func main() {
 		cfg.JWTExpiresIn,
 	)
 	if err != nil {
-		log.Fatalf("gagal membuat JWT service: %v", err)
+		return fmt.Errorf("gagal membuat JWT service: %w", err)
 	}
 
 	userRepository := repository.NewUserRepository(db)
 	refreshTokenRepository := repository.NewRefreshTokenRepository(db)
 	refreshTokenService := service.NewRefreshTokenService()
+
 	authService := service.NewAuthService(
 		db,
 		userRepository,
@@ -50,9 +62,11 @@ func main() {
 		jwtService,
 		refreshTokenService,
 	)
+
 	passwordResetTokenRepository := repository.NewPasswordResetTokenRepository(db)
 	passwordResetTokenService := service.NewPasswordResetTokenService()
 	emailService := service.NewEmailService(cfg)
+
 	passwordResetService := service.NewPasswordResetService(
 		db,
 		userRepository,
@@ -71,6 +85,7 @@ func main() {
 	userService := service.NewUserService(
 		db,
 		userRepository,
+		refreshTokenRepository,
 	)
 	userHandler := handler.NewUserHandler(userService)
 
@@ -163,6 +178,7 @@ func main() {
 	transactionHandler := handler.NewTransactionHandler(transactionService)
 
 	r := router.New(
+		cfg,
 		db,
 		authHandler,
 		jwtService,
@@ -179,37 +195,61 @@ func main() {
 		transactionHandler,
 		notificationHandler,
 		userHandler,
+		userRepository,
 	)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.AppPort,
 		Handler:           r,
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
+
+	serverErrors := make(chan error, 1)
 
 	go func() {
 		log.Printf("server berjalan di http://localhost:%s", cfg.AppPort)
 
 		if err := server.ListenAndServe(); err != nil &&
 			!errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("HTTP server error: %v", err)
+			serverErrors <- fmt.Errorf("HTTP server gagal: %w", err)
 		}
 	}()
 
 	stop := make(chan os.Signal, 1)
-
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(stop)
 
-	<-stop
+	select {
+	case err := <-serverErrors:
+		return err
 
-	log.Println("mematikan server...")
+	case sig := <-stop:
+		log.Printf("menerima signal %s, memulai graceful shutdown", sig)
+	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		shutdownTimeout,
+	)
 	defer cancel()
 
 	if err := server.Shutdown(ctx); err != nil {
-		log.Printf("gagal mematikan server: %v", err)
+		log.Printf("graceful shutdown gagal: %v", err)
+
+		if closeErr := server.Close(); closeErr != nil {
+			return fmt.Errorf(
+				"gagal menghentikan HTTP server: %w",
+				closeErr,
+			)
+		}
+
+		return fmt.Errorf("graceful shutdown melewati batas waktu: %w", err)
 	}
 
-	log.Println("server dimatikan")
+	log.Println("HTTP server berhasil dihentikan")
+
+	return nil
 }

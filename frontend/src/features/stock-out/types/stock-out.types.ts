@@ -1,9 +1,6 @@
 export type DecimalValue = string | number;
 
-// ============================================
 // STOCK OUT HISTORY
-// ============================================
-
 export interface StockOutHistory {
     id: number;
     transaction_number: string;
@@ -35,10 +32,7 @@ export interface StockOutResponse {
     pagination: StockOutPagination;
 }
 
-// ============================================
 // STOCK OUT DETAIL
-// ============================================
-
 export interface StockOutDetailItem {
     id: number;
     product_id: number;
@@ -71,10 +65,7 @@ export interface StockOutDetailResponse {
     data: StockOutDetail;
 }
 
-// ============================================
 // CREATE STOCK OUT
-// ============================================
-
 export interface CreateStockOutItem {
     product_id: number;
     quantity: DecimalValue;
@@ -92,10 +83,7 @@ export interface CreateStockOutResponse {
     transaction_id: number;
 }
 
-// ============================================
 // QUERY PARAMETERS
-// ============================================
-
 export interface StockOutParams {
     page?: number;
     limit?: number;

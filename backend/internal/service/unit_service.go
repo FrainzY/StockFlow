@@ -37,6 +37,12 @@ func (s *UnitService) GetAll(
 		return nil, 0, ErrInvalidPagination
 	}
 
+	maxInt := int(^uint(0) >> 1)
+
+	if page-1 > maxInt/limit {
+		return nil, 0, ErrInvalidPagination
+	}
+
 	offset := (page - 1) * limit
 
 	return s.unitRepository.FindAll(ctx, limit, offset)
@@ -46,6 +52,10 @@ func (s *UnitService) GetByID(
 	ctx context.Context,
 	id int64,
 ) (*repository.Unit, error) {
+	if id <= 0 {
+		return nil, ErrUnitNotFound
+	}
+
 	unit, err := s.unitRepository.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -134,6 +144,10 @@ func (s *UnitService) Update(
 	unit.Symbol = symbol
 
 	if err := s.unitRepository.Update(ctx, unit); err != nil {
+		if errors.Is(err, repository.ErrUnitNotFound) {
+			return nil, ErrUnitNotFound
+		}
+
 		return nil, handleUnitUniqueViolation(err)
 	}
 
@@ -151,6 +165,10 @@ func (s *UnitService) UpdateStatus(
 	}
 
 	if err := s.unitRepository.UpdateStatus(ctx, id, isActive); err != nil {
+		if errors.Is(err, repository.ErrUnitNotFound) {
+			return nil, ErrUnitNotFound
+		}
+
 		return nil, err
 	}
 
@@ -180,13 +198,7 @@ func validateUnit(name, symbol string) error {
 }
 
 func handleUnitUniqueViolation(err error) error {
-	violation := repository.GetUnitUniqueViolation(err)
-
-	if violation == nil {
-		return err
-	}
-
-	switch violation.Error() {
+	switch repository.GetUnitUniqueViolation(err) {
 	case "name":
 		return ErrUnitDuplicateName
 	case "symbol":

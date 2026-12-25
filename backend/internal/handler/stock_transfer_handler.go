@@ -30,7 +30,7 @@ type createStockTransferRequest struct {
 	DestinationWarehouseID int64                     `json:"destination_warehouse_id" binding:"required,gt=0"`
 	Reason                 string                    `json:"reason"`
 	Notes                  string                    `json:"notes"`
-	Items                  []createStockTransferItem `json:"items" binding:"required,min=1,dive"`
+	Items                  []createStockTransferItem `json:"items" binding:"required,min=1,max=100,dive"`
 }
 
 type createStockTransferItem struct {
@@ -39,35 +39,40 @@ type createStockTransferItem struct {
 }
 
 func (h *StockTransferHandler) Create(c *gin.Context) {
-	var req createStockTransferRequest
+	var request createStockTransferRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "format request tidak valid",
-			"error":   err.Error(),
-		})
+	if err := bindJSON(c, &request); err != nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Format request tidak valid",
+		)
 		return
 	}
 
 	userIDValue, exists := c.Get("user_id")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"message": "user tidak terautentikasi",
-		})
+		respondError(
+			c,
+			http.StatusUnauthorized,
+			"User tidak terautentikasi",
+		)
 		return
 	}
 
 	userID, ok := userIDValue.(int64)
-	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"message": "identitas user tidak valid",
-		})
+	if !ok || userID <= 0 {
+		respondError(
+			c,
+			http.StatusUnauthorized,
+			"Identitas user tidak valid",
+		)
 		return
 	}
 
-	items := make([]repository.StockTransferItem, 0, len(req.Items))
+	items := make([]repository.StockTransferItem, 0, len(request.Items))
 
-	for _, item := range req.Items {
+	for _, item := range request.Items {
 		items = append(items, repository.StockTransferItem{
 			ProductID: item.ProductID,
 			Quantity:  item.Quantity,
@@ -77,41 +82,60 @@ func (h *StockTransferHandler) Create(c *gin.Context) {
 	transactionID, err := h.stockTransferService.Create(
 		c.Request.Context(),
 		service.CreateStockTransferInput{
-			SourceWarehouseID:      req.SourceWarehouseID,
-			DestinationWarehouseID: req.DestinationWarehouseID,
+			SourceWarehouseID:      request.SourceWarehouseID,
+			DestinationWarehouseID: request.DestinationWarehouseID,
 			CreatedBy:              userID,
-			Reason:                 req.Reason,
-			Notes:                  req.Notes,
+			Reason:                 request.Reason,
+			Notes:                  request.Notes,
 			Items:                  items,
 		},
 	)
-
 	if err != nil {
 		h.handleCreateError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
-		"message":        "stock transfer berhasil dibuat",
-		"transaction_id": transactionID,
-	})
+	respondSuccess(
+		c,
+		http.StatusCreated,
+		"Stock transfer berhasil dibuat",
+		gin.H{
+			"transaction_id": transactionID,
+		},
+	)
 }
 
 func (h *StockTransferHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "parameter page harus berupa angka",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter page harus berupa angka",
+		)
 		return
 	}
 
 	limit, err := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "parameter limit harus berupa angka",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter limit harus berupa angka",
+		)
 		return
+	}
+
+	if page < 1 {
+		page = 1
+	}
+
+	if limit < 1 {
+		limit = 10
+	}
+
+	if limit > 100 {
+		limit = 100
 	}
 
 	search := c.Query("search")
@@ -125,29 +149,31 @@ func (h *StockTransferHandler) GetAll(c *gin.Context) {
 	if err != nil {
 		log.Printf("ERROR GetAll StockTransfer: %+v", err)
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "terjadi kesalahan saat mengambil stock transfer",
-		})
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat mengambil stock transfer",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"data": results,
-		"pagination": gin.H{
-			"page":        page,
-			"limit":       limit,
-			"total":       total,
-			"total_pages": (total + int64(limit) - 1) / int64(limit),
-		},
-	})
+	respondPaginated(
+		c,
+		results,
+		page,
+		limit,
+		total,
+	)
 }
 
 func (h *StockTransferHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "ID stock transfer tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"ID stock transfer tidak valid",
+		)
 		return
 	}
 
@@ -158,25 +184,35 @@ func (h *StockTransferHandler) GetByID(c *gin.Context) {
 	if err != nil {
 		log.Printf("ERROR GetByID StockTransfer: %+v", err)
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "terjadi kesalahan saat mengambil stock transfer detail",
-		})
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat mengambil stock transfer",
+		)
 		return
 	}
 
 	if detail == nil {
-		c.JSON(http.StatusNotFound, gin.H{
-			"message": "stock transfer tidak ditemukan",
-		})
+		respondError(
+			c,
+			http.StatusNotFound,
+			"Stock transfer tidak ditemukan",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"data": detail,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"",
+		detail,
+	)
 }
 
-func (h *StockTransferHandler) handleCreateError(c *gin.Context, err error) {
+func (h *StockTransferHandler) handleCreateError(
+	c *gin.Context,
+	err error,
+) {
 	switch {
 	case errors.Is(err, service.ErrTransferWarehouseRequired),
 		errors.Is(err, service.ErrTransferSameWarehouse),
@@ -185,28 +221,46 @@ func (h *StockTransferHandler) handleCreateError(c *gin.Context, err error) {
 		errors.Is(err, service.ErrTransferInvalidQuantity),
 		errors.Is(err, service.ErrTransferDecimalPrecision),
 		errors.Is(err, service.ErrTransferQuantityOverflow):
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": err.Error(),
-		})
+
+		respondError(
+			c,
+			http.StatusBadRequest,
+			err.Error(),
+		)
 
 	case errors.Is(err, service.ErrTransferWarehouseNotFound),
 		errors.Is(err, service.ErrTransferProductNotFound):
-		c.JSON(http.StatusNotFound, gin.H{
-			"message": err.Error(),
-		})
+
+		respondError(
+			c,
+			http.StatusNotFound,
+			err.Error(),
+		)
+
+	case errors.Is(err, service.ErrTransferInsufficientStock):
+
+		respondError(
+			c,
+			http.StatusConflict,
+			err.Error(),
+		)
 
 	case errors.Is(err, service.ErrTransferWarehouseInactive),
-		errors.Is(err, service.ErrTransferProductInactive),
-		errors.Is(err, service.ErrTransferInsufficientStock):
-		c.JSON(http.StatusUnprocessableEntity, gin.H{
-			"message": err.Error(),
-		})
+		errors.Is(err, service.ErrTransferProductInactive):
+
+		respondError(
+			c,
+			http.StatusUnprocessableEntity,
+			err.Error(),
+		)
 
 	default:
 		log.Printf("ERROR Create StockTransfer: %+v", err)
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "terjadi kesalahan saat membuat stock transfer",
-		})
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat membuat stock transfer",
+		)
 	}
 }

@@ -27,6 +27,7 @@ var (
 	ErrProductInvalidMinStock          = errors.New("minimum stock tidak boleh negatif")
 	ErrProductInvalidMinStockPrecision = errors.New("minimum stock maksimal 2 angka desimal")
 	ErrProductInvalidMinStockRange     = errors.New("minimum stock melebihi batas maksimum")
+	ErrProductInvalidID                = errors.New("ID produk tidak valid")
 )
 
 type ProductService struct {
@@ -56,6 +57,12 @@ func (s *ProductService) GetAll(
 		return nil, 0, ErrInvalidPagination
 	}
 
+	maxInt := int(^uint(0) >> 1)
+
+	if page-1 > maxInt/limit {
+		return nil, 0, ErrInvalidPagination
+	}
+
 	offset := (page - 1) * limit
 
 	return s.productRepository.FindAll(
@@ -70,6 +77,10 @@ func (s *ProductService) GetByID(
 	ctx context.Context,
 	id int64,
 ) (*repository.Product, error) {
+	if id <= 0 {
+		return nil, ErrProductInvalidID
+	}
+
 	product, err := s.productRepository.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -164,6 +175,10 @@ func (s *ProductService) Update(
 	product.MinStock = minStock
 
 	if err := s.productRepository.Update(ctx, product); err != nil {
+		if errors.Is(err, repository.ErrProductNotFound) {
+			return nil, ErrProductNotFound
+		}
+
 		return nil, handleProductUniqueViolation(err)
 	}
 
@@ -186,6 +201,10 @@ func (s *ProductService) UpdateStatus(
 	}
 
 	if err := s.productRepository.UpdateStatus(ctx, id, status); err != nil {
+		if errors.Is(err, repository.ErrProductNotFound) {
+			return nil, ErrProductNotFound
+		}
+
 		return nil, err
 	}
 
@@ -267,12 +286,9 @@ func validateProduct(
 }
 
 func handleProductUniqueViolation(err error) error {
-	switch repository.GetProductUniqueViolation(err) {
-	case "sku":
+	if repository.GetProductUniqueViolation(err) == "sku" {
 		return ErrProductDuplicateSKU
-	case "unknown":
-		return err
-	default:
-		return err
 	}
+
+	return err
 }

@@ -15,23 +15,23 @@ import MainLayout from "./components/layout/MainLayout";
 
 // Lazy-loaded pages
 const LoginPage = lazy(
-    () => import("./features/auth/components/LoginPage")
+    () => import("./features/auth/pages/LoginPage")
 );
 
 const ForgotPasswordPage = lazy(
-    () => import("./features/auth/components/ForgotPasswordPage")
+    () => import("./features/auth/pages/ForgotPasswordPage")
 );
 
 const ResetPasswordPage = lazy(
-    () => import("./features/auth/components/ResetPasswordPage")
+    () => import("./features/auth/pages/ResetPasswordPage")
 );
 
 const DashboardPage = lazy(
-    () => import("./features/dashboard/components/DashboardPage")
+    () => import("./features/dashboard/pages/DashboardPage")
 );
 
 const ProductsPage = lazy(
-    () => import("./features/products/components/ProductsPage")
+    () => import("./features/products/pages/ProductsPage")
 );
 
 const CategoriesPage = lazy(
@@ -71,7 +71,7 @@ const StockTransfersPage = lazy(
 );
 
 const UsersPage = lazy(
-    () => import("./features/users/components/UsersPage")
+    () => import("./features/users/pages/UsersPage")
 );
 
 function App() {

@@ -8,10 +8,7 @@ import type {
     StockAdjustmentParams,
 } from "../types/stock-adjustment.types";
 
-// ============================================
 // GET STOCK ADJUSTMENT HISTORY
-// ============================================
-
 export const getStockAdjustments = async (
     params: StockAdjustmentParams,
 ): Promise<StockAdjustmentResponse> => {
@@ -25,10 +22,7 @@ export const getStockAdjustments = async (
     return response.data;
 };
 
-// ============================================
 // GET STOCK ADJUSTMENT DETAIL
-// ============================================
-
 export const getStockAdjustmentById = async (
     id: number,
 ): Promise<StockAdjustmentDetailResponse> => {
@@ -39,10 +33,7 @@ export const getStockAdjustmentById = async (
     return response.data;
 };
 
-// ============================================
 // CREATE STOCK ADJUSTMENT
-// ============================================
-
 export const createStockAdjustment = async (
     payload: CreateStockAdjustmentPayload,
 ): Promise<CreateStockAdjustmentResponse> => {

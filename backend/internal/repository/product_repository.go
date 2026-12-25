@@ -25,6 +25,8 @@ type ProductRepository struct {
 	db *pgxpool.Pool
 }
 
+var ErrProductNotFound = errors.New("produk tidak ditemukan")
+
 func NewProductRepository(db *pgxpool.Pool) *ProductRepository {
 	return &ProductRepository{db: db}
 }
@@ -162,7 +164,7 @@ func (r *ProductRepository) Update(
 	ctx context.Context,
 	product *Product,
 ) error {
-	_, err := r.db.Exec(ctx, `
+	tag, err := r.db.Exec(ctx, `
 		UPDATE products
 		SET
 			sku = $1,
@@ -182,8 +184,15 @@ func (r *ProductRepository) Update(
 		product.MinStock,
 		product.ID,
 	)
+	if err != nil {
+		return err
+	}
 
-	return err
+	if tag.RowsAffected() == 0 {
+		return ErrProductNotFound
+	}
+
+	return nil
 }
 
 func (r *ProductRepository) UpdateStatus(
@@ -191,13 +200,20 @@ func (r *ProductRepository) UpdateStatus(
 	id int64,
 	status string,
 ) error {
-	_, err := r.db.Exec(ctx, `
+	tag, err := r.db.Exec(ctx, `
 		UPDATE products
 		SET status = $1, updated_at = NOW()
 		WHERE id = $2
 	`, status, id)
+	if err != nil {
+		return err
+	}
 
-	return err
+	if tag.RowsAffected() == 0 {
+		return ErrProductNotFound
+	}
+
+	return nil
 }
 
 func (r *ProductRepository) IsDuplicateSKU(
@@ -226,10 +242,9 @@ func GetProductUniqueViolation(err error) string {
 		return ""
 	}
 
-	switch pgErr.ConstraintName {
-	case "idx_products_sku_lower", "products_sku_key":
+	if pgErr.ConstraintName == "idx_products_sku_lower" {
 		return "sku"
-	default:
-		return "unknown"
 	}
+
+	return ""
 }

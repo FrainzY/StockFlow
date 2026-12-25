@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 
-import { useUnreadNotificationCount } from "../hooks/use-notifications";
-import NotificationDropdown from "./notification-dropdown";
+import { useUnreadNotificationCount } from "../hooks/useNotifications.ts";
+import NotificationDropdown from "./NotificationDropdown";
 
 const NotificationBell = () => {
     const [isOpen, setIsOpen] = useState(false);

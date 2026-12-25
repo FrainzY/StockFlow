@@ -1,9 +1,6 @@
 export type DecimalValue = string | number;
 
-// ============================================
 // STOCK ADJUSTMENT HISTORY
-// ============================================
-
 export interface StockAdjustmentHistory {
     id: number;
     transaction_number: string;
@@ -36,10 +33,7 @@ export interface StockAdjustmentResponse {
     pagination: StockAdjustmentPagination;
 }
 
-// ============================================
 // STOCK ADJUSTMENT DETAIL
-// ============================================
-
 export interface StockAdjustmentDetailItem {
     id: number;
     product_id: number;
@@ -76,10 +70,7 @@ export interface StockAdjustmentDetailResponse {
     data: StockAdjustmentDetail;
 }
 
-// ============================================
 // CREATE STOCK ADJUSTMENT
-// ============================================
-
 export interface CreateStockAdjustmentItem {
     product_id: number;
     actual_quantity: DecimalValue;
@@ -100,10 +91,7 @@ export interface CreateStockAdjustmentResponse {
     };
 }
 
-// ============================================
 // QUERY PARAMETERS
-// ============================================
-
 export interface StockAdjustmentParams {
     page?: number;
     limit?: number;

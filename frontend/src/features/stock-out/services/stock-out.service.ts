@@ -8,10 +8,7 @@ import type {
     StockOutResponse,
 } from "../types/stock-out.types";
 
-// ============================================
 // GET STOCK OUT HISTORY
-// ============================================
-
 export const getStockOutHistory = async (
     params: StockOutParams = {},
 ): Promise<StockOutResponse> => {
@@ -25,10 +22,7 @@ export const getStockOutHistory = async (
     return response.data;
 };
 
-// ============================================
 // GET STOCK OUT DETAIL
-// ============================================
-
 export const getStockOutDetail = async (
     id: number,
 ): Promise<StockOutDetailResponse> => {
@@ -39,10 +33,7 @@ export const getStockOutDetail = async (
     return response.data;
 };
 
-// ============================================
 // CREATE STOCK OUT
-// ============================================
-
 export const createStockOut = async (
     payload: CreateStockOutPayload,
 ): Promise<CreateStockOutResponse> => {

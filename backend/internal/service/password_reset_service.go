@@ -67,7 +67,7 @@ func (s *PasswordResetService) ForgotPassword(
 
 	// Selalu memberikan hasil generik jika email tidak ditemukan
 	// atau akun tidak aktif.
-	if user == nil || user.Status != "active" {
+	if user == nil || !strings.EqualFold(user.Status, "active") {
 		return nil
 	}
 
@@ -93,7 +93,7 @@ func (s *PasswordResetService) ForgotPassword(
 		return err
 	}
 
-	if lockedUser == nil || lockedUser.Status != "active" {
+	if lockedUser == nil || !strings.EqualFold(strings.TrimSpace(lockedUser.Status), "active") {
 		return nil
 	}
 
@@ -195,7 +195,7 @@ func (s *PasswordResetService) ResetPassword(
 		return err
 	}
 
-	if user == nil || user.Status != "active" {
+	if user == nil || !strings.EqualFold(user.Status, "active") {
 		return ErrInvalidPasswordResetToken
 	}
 

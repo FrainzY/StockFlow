@@ -2,7 +2,7 @@ import { LogOut, UserRound, Menu } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../features/auth/context/auth.context";
-import NotificationBell from "../../features/notifications/components/notification-bell";
+import NotificationBell from "../../features/notifications/components/NotificationBell";
 import { useLayout } from "../../shared/contexts/LayoutContext";
 
 const Header = () => {

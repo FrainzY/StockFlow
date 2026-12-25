@@ -1,16 +1,21 @@
 package router
 
 import (
+	"time"
+
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"stockflow/backend/internal/config"
 	"stockflow/backend/internal/handler"
 	"stockflow/backend/internal/middleware"
+	"stockflow/backend/internal/repository"
 	"stockflow/backend/internal/service"
 )
 
 func New(
+	cfg *config.Config,
 	db *pgxpool.Pool,
 	authHandler *handler.AuthHandler,
 	jwtService *service.JWTService,
@@ -27,15 +32,25 @@ func New(
 	transactionHandler *handler.TransactionHandler,
 	notificationHandler *handler.NotificationHandler,
 	userHandler *handler.UserHandler,
+	userRepository *repository.UserRepository,
 ) *gin.Engine {
+	if cfg.AppEnv == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	} else {
+		gin.SetMode(gin.DebugMode)
+	}
+
 	r := gin.New()
+	if err := r.SetTrustedProxies(nil); err != nil {
+		panic(err)
+	}
 
 	r.Use(gin.Logger())
 	r.Use(gin.Recovery())
 
 	r.Use(cors.New(cors.Config{
 		AllowOrigins: []string{
-			"http://localhost:5173",
+			cfg.FrontendURL,
 		},
 		AllowMethods: []string{
 			"GET",
@@ -53,8 +68,13 @@ func New(
 		ExposeHeaders: []string{
 			"Content-Length",
 		},
-		AllowCredentials: true,
+		AllowCredentials: false,
 	}))
+
+	loginLimiter := middleware.NewRateLimiter(5, time.Minute)
+	forgotPasswordLimiter := middleware.NewRateLimiter(3, time.Minute)
+	resetPasswordLimiter := middleware.NewRateLimiter(5, time.Minute)
+	refreshLimiter := middleware.NewRateLimiter(10, time.Minute)
 
 	api := r.Group("/api/v1")
 	{
@@ -64,15 +84,35 @@ func New(
 
 		auth := api.Group("/auth")
 		{
-			auth.POST("/login", authHandler.Login)
-			auth.POST("/refresh", authHandler.Refresh)
+			auth.POST(
+				"/login",
+				loginLimiter.Middleware(),
+				authHandler.Login,
+			)
+
+			auth.POST(
+				"/refresh",
+				refreshLimiter.Middleware(),
+				authHandler.Refresh,
+			)
+
 			auth.POST("/logout", authHandler.Logout)
-			auth.POST("/forgot-password", authHandler.ForgotPassword)
-			auth.POST("/reset-password", authHandler.ResetPassword)
+
+			auth.POST(
+				"/forgot-password",
+				forgotPasswordLimiter.Middleware(),
+				authHandler.ForgotPassword,
+			)
+
+			auth.POST(
+				"/reset-password",
+				resetPasswordLimiter.Middleware(),
+				authHandler.ResetPassword,
+			)
 		}
 
-		protected := api.Group("")
-		protected.Use(middleware.AuthMiddleware(jwtService))
+		protected := r.Group("/api/v1")
+		protected.Use(middleware.AuthMiddleware(jwtService, userRepository))
 		{
 			protected.GET("/auth/me", authHandler.Me)
 

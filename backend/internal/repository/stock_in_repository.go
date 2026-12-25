@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -70,6 +71,13 @@ type StockInRepository struct {
 	notificationRepo *NotificationRepository
 }
 
+var (
+	ErrStockInWarehouseNotFound = errors.New("warehouse tujuan tidak ditemukan")
+	ErrStockInWarehouseInactive = errors.New("warehouse tujuan tidak aktif")
+	ErrStockInProductNotFound   = errors.New("produk tidak ditemukan")
+	ErrStockInProductInactive   = errors.New("produk tidak aktif")
+)
+
 func NewStockInRepository(
 	db *pgxpool.Pool,
 	notificationRepo *NotificationRepository,
@@ -89,9 +97,67 @@ func (r *StockInRepository) Create(
 		return 0, fmt.Errorf("gagal memulai transaksi: %w", err)
 	}
 
-	defer tx.Rollback(ctx)
+	// Pastikan rollback tetap dicoba meskipun request context dibatalkan.
+	defer tx.Rollback(context.Background())
 
-	// 1. Insert transaction header.
+	// 1. Lock and validate destination warehouse.
+	var warehouseStatus string
+
+	err = tx.QueryRow(ctx, `
+		SELECT status
+		FROM warehouses
+		WHERE id = $1
+		FOR UPDATE
+	`, params.DestinationWarehouseID).Scan(&warehouseStatus)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, ErrStockInWarehouseNotFound
+		}
+
+		return 0, fmt.Errorf("gagal mengunci warehouse: %w", err)
+	}
+
+	if !strings.EqualFold(strings.TrimSpace(warehouseStatus), "active") {
+		return 0, ErrStockInWarehouseInactive
+	}
+
+	// 2. Sort items to ensure deterministic product lock ordering.
+	items := append([]StockInItem(nil), params.Items...)
+
+	sort.Slice(items, func(i, j int) bool {
+		return items[i].ProductID < items[j].ProductID
+	})
+
+	// 3. Lock and validate all products.
+	for _, item := range items {
+		var productStatus string
+
+		err = tx.QueryRow(ctx, `
+			SELECT status
+			FROM products
+			WHERE id = $1
+			FOR UPDATE
+		`, item.ProductID).Scan(&productStatus)
+
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return 0, ErrStockInProductNotFound
+			}
+
+			return 0, fmt.Errorf(
+				"gagal mengunci product ID %d: %w",
+				item.ProductID,
+				err,
+			)
+		}
+
+		if !strings.EqualFold(strings.TrimSpace(productStatus), "active") {
+			return 0, ErrStockInProductInactive
+		}
+	}
+
+	// 4. Insert transaction header.
 	var transactionID int64
 
 	err = tx.QueryRow(ctx, `
@@ -121,34 +187,9 @@ func (r *StockInRepository) Create(
 		)
 	}
 
-	// 2. Sort items to ensure deterministic product lock ordering.
-	items := append([]StockInItem(nil), params.Items...)
-
-	sort.Slice(items, func(i, j int) bool {
-		return items[i].ProductID < items[j].ProductID
-	})
-
-	// 3. Process each item.
+	// 5. Process each item.
 	for _, item := range items {
-		// 4. Lock product row to serialize stock changes for this product.
-		var productID int64
-
-		err = tx.QueryRow(ctx, `
-			SELECT id
-			FROM products
-			WHERE id = $1
-			FOR UPDATE
-		`, item.ProductID).Scan(&productID)
-
-		if err != nil {
-			return 0, fmt.Errorf(
-				"gagal mengunci product ID %d: %w",
-				item.ProductID,
-				err,
-			)
-		}
-
-		// 5. Insert transaction item.
+		// Insert transaction item.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_transaction_items (
 				transaction_id,
@@ -169,7 +210,7 @@ func (r *StockInRepository) Create(
 			)
 		}
 
-		// 6. Add stock to inventory.
+		// Add stock to inventory.
 		var balanceAfter decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -197,7 +238,7 @@ func (r *StockInRepository) Create(
 			)
 		}
 
-		// 7. Insert stock movement.
+		// Insert stock movement.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_movements (
 				transaction_id,
@@ -223,7 +264,7 @@ func (r *StockInRepository) Create(
 		}
 	}
 
-	// 8. Create Stock In notification.
+	// 6. Create Stock In notification.
 	err = r.notificationRepo.CreateForAdminsAndManagers(
 		ctx,
 		tx,
@@ -245,7 +286,7 @@ func (r *StockInRepository) Create(
 		)
 	}
 
-	// 9. Commit transaction.
+	// 7. Commit transaction.
 	if err := tx.Commit(ctx); err != nil {
 		return 0, fmt.Errorf(
 			"gagal commit stock in: %w",
@@ -261,79 +302,77 @@ func (r *StockInRepository) FindAll(
 	limit, offset int,
 	search string,
 ) ([]StockInHistory, int64, error) {
+	// Count menggunakan JOIN dan filter yang sama dengan query data.
 	var total int64
 
 	err := r.db.QueryRow(ctx, `
-        SELECT COUNT(*)
-        FROM stock_transactions st
-        WHERE st.type = 'IN'
+		SELECT COUNT(*)
+		FROM stock_transactions st
+		JOIN warehouses w
+			ON w.id = st.destination_warehouse_id
+		JOIN users u
+			ON u.id = st.created_by
+		WHERE st.type = 'IN'
 			AND (
 				st.transaction_number ILIKE '%' || $1 || '%'
-				OR EXISTS (
-					SELECT 1
-					FROM warehouses w
-					WHERE w.id = st.destination_warehouse_id
-					AND (
-						w.code ILIKE '%' || $1 || '%'
-						OR w.name ILIKE '%' || $1 || '%'
-					)
-				)
+				OR w.code ILIKE '%' || $1 || '%'
+				OR w.name ILIKE '%' || $1 || '%'
 			)
-    `, search).Scan(&total)
+	`, search).Scan(&total)
 
 	if err != nil {
 		return nil, 0, fmt.Errorf("gagal menghitung stock in: %w", err)
 	}
 
 	rows, err := r.db.Query(ctx, `
-        SELECT
-            st.id,
-            st.transaction_number,
-            st.status,
-            st.destination_warehouse_id,
-            w.code,
-            w.name,
-            st.created_by,
-            u.name,
-            COALESCE(st.reason, ''),
-            COALESCE(st.notes, ''),
-            COUNT(sti.id),
-            st.created_at
-        FROM stock_transactions st
-        JOIN warehouses w
-            ON w.id = st.destination_warehouse_id
-        JOIN users u
-            ON u.id = st.created_by
-        LEFT JOIN stock_transaction_items sti
-            ON sti.transaction_id = st.id
-        WHERE st.type = 'IN'
+		SELECT
+			st.id,
+			st.transaction_number,
+			st.status,
+			st.destination_warehouse_id,
+			w.code,
+			w.name,
+			st.created_by,
+			u.name,
+			COALESCE(st.reason, ''),
+			COALESCE(st.notes, ''),
+			COUNT(sti.id),
+			st.created_at
+		FROM stock_transactions st
+		JOIN warehouses w
+			ON w.id = st.destination_warehouse_id
+		JOIN users u
+			ON u.id = st.created_by
+		LEFT JOIN stock_transaction_items sti
+			ON sti.transaction_id = st.id
+		WHERE st.type = 'IN'
 			AND (
 				st.transaction_number ILIKE '%' || $1 || '%'
 				OR w.code ILIKE '%' || $1 || '%'
 				OR w.name ILIKE '%' || $1 || '%'
 			)
-        GROUP BY
-            st.id,
-            st.transaction_number,
-            st.status,
-            st.destination_warehouse_id,
-            w.code,
-            w.name,
-            st.created_by,
-            u.name,
-            st.reason,
-            st.notes,
-            st.created_at
-        ORDER BY st.created_at DESC, st.id DESC
-        LIMIT $2 OFFSET $3
-    `, search, limit, offset)
+		GROUP BY
+			st.id,
+			st.transaction_number,
+			st.status,
+			st.destination_warehouse_id,
+			w.code,
+			w.name,
+			st.created_by,
+			u.name,
+			st.reason,
+			st.notes,
+			st.created_at
+		ORDER BY st.created_at DESC, st.id DESC
+		LIMIT $2 OFFSET $3
+	`, search, limit, offset)
 
 	if err != nil {
 		return nil, 0, fmt.Errorf("gagal mengambil stock in: %w", err)
 	}
 	defer rows.Close()
 
-	var results []StockInHistory
+	results := make([]StockInHistory, 0)
 
 	for rows.Next() {
 		var item StockInHistory

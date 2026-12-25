@@ -20,6 +20,8 @@ type CategoryRepository struct {
 	db *pgxpool.Pool
 }
 
+var ErrCategoryNotFound = errors.New("kategori tidak ditemukan")
+
 func NewCategoryRepository(db *pgxpool.Pool) *CategoryRepository {
 	return &CategoryRepository{db: db}
 }
@@ -33,14 +35,13 @@ func (r *CategoryRepository) FindAll(
 	searchPattern := "%" + search + "%"
 
 	rows, err := r.db.Query(ctx, `
-        SELECT id, name, COALESCE(description, ''), is_active
-        FROM categories
-        WHERE name ILIKE $1
-            OR COALESCE(description, '') ILIKE $1
-        ORDER BY id DESC
-        LIMIT $2 OFFSET $3
-    `, searchPattern, limit, offset)
-
+		SELECT id, name, COALESCE(description, ''), is_active
+		FROM categories
+		WHERE name ILIKE $1
+			OR COALESCE(description, '') ILIKE $1
+		ORDER BY id DESC
+		LIMIT $2 OFFSET $3
+	`, searchPattern, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -71,12 +72,11 @@ func (r *CategoryRepository) FindAll(
 	var total int64
 
 	err = r.db.QueryRow(ctx, `
-        SELECT COUNT(*)
-        FROM categories
-        WHERE name ILIKE $1
-            OR COALESCE(description, '') ILIKE $1
-    `, searchPattern).Scan(&total)
-
+		SELECT COUNT(*)
+		FROM categories
+		WHERE name ILIKE $1
+			OR COALESCE(description, '') ILIKE $1
+	`, searchPattern).Scan(&total)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -104,7 +104,6 @@ func (r *CategoryRepository) FindByID(
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
-
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +115,7 @@ func (r *CategoryRepository) Create(
 	ctx context.Context,
 	category *Category,
 ) error {
-	err := r.db.QueryRow(ctx, `
+	return r.db.QueryRow(ctx, `
 		INSERT INTO categories (name, description)
 		VALUES ($1, $2)
 		RETURNING id, is_active
@@ -124,23 +123,28 @@ func (r *CategoryRepository) Create(
 		&category.ID,
 		&category.IsActive,
 	)
-
-	return err
 }
 
 func (r *CategoryRepository) Update(
 	ctx context.Context,
 	category *Category,
 ) error {
-	_, err := r.db.Exec(ctx, `
+	tag, err := r.db.Exec(ctx, `
 		UPDATE categories
 		SET name = $1,
 			description = $2,
 			updated_at = NOW()
 		WHERE id = $3
 	`, category.Name, category.Description, category.ID)
+	if err != nil {
+		return err
+	}
 
-	return err
+	if tag.RowsAffected() == 0 {
+		return ErrCategoryNotFound
+	}
+
+	return nil
 }
 
 func (r *CategoryRepository) UpdateStatus(
@@ -148,14 +152,21 @@ func (r *CategoryRepository) UpdateStatus(
 	id int64,
 	isActive bool,
 ) error {
-	_, err := r.db.Exec(ctx, `
+	tag, err := r.db.Exec(ctx, `
 		UPDATE categories
 		SET is_active = $1,
 			updated_at = NOW()
 		WHERE id = $2
 	`, isActive, id)
+	if err != nil {
+		return err
+	}
 
-	return err
+	if tag.RowsAffected() == 0 {
+		return ErrCategoryNotFound
+	}
+
+	return nil
 }
 
 func (r *CategoryRepository) IsDuplicateName(
@@ -179,5 +190,8 @@ func (r *CategoryRepository) IsDuplicateName(
 
 func IsUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+
+	return errors.As(err, &pgErr) &&
+		pgErr.Code == "23505" &&
+		pgErr.ConstraintName == "idx_categories_name_lower"
 }

@@ -30,8 +30,9 @@ var (
 	ErrAdjustmentInvalidQuantityPrecision = errors.New("actual quantity maksimal 2 angka desimal")
 	ErrAdjustmentInvalidQuantityRange     = errors.New("actual quantity melebihi batas maksimum")
 
-	ErrAdjustmentNotFound  = errors.New("stock adjustment tidak ditemukan")
-	ErrAdjustmentNoChanges = errors.New("tidak ada perubahan stok pada adjustment")
+	ErrAdjustmentNotFound         = errors.New("stock adjustment tidak ditemukan")
+	ErrAdjustmentNoChanges        = errors.New("tidak ada perubahan stok pada adjustment")
+	ErrAdjustmentInvalidCreatedBy = errors.New("created_by tidak valid")
 )
 
 var maxAdjustmentQuantity = decimal.New(999999999999999, -2)
@@ -71,6 +72,10 @@ func (s *StockAdjustmentService) Create(
 		return 0, ErrAdjustmentWarehouseRequired
 	}
 
+	if input.CreatedBy <= 0 {
+		return 0, ErrAdjustmentInvalidCreatedBy
+	}
+
 	warehouse, err := s.warehouseRepo.FindByID(ctx, input.WarehouseID)
 	if err != nil {
 		return 0, fmt.Errorf("gagal memeriksa warehouse: %w", err)
@@ -80,7 +85,7 @@ func (s *StockAdjustmentService) Create(
 		return 0, ErrAdjustmentWarehouseNotFound
 	}
 
-	if !strings.EqualFold(warehouse.Status, "ACTIVE") {
+	if !strings.EqualFold(strings.TrimSpace(warehouse.Status), "ACTIVE") {
 		return 0, ErrAdjustmentWarehouseInactive
 	}
 
@@ -115,7 +120,7 @@ func (s *StockAdjustmentService) Create(
 			return 0, ErrAdjustmentInvalidQuantity
 		}
 
-		if item.ActualQuantity.Exponent() < -2 {
+		if !item.ActualQuantity.Equal(item.ActualQuantity.Truncate(2)) {
 			return 0, ErrAdjustmentInvalidQuantityPrecision
 		}
 
@@ -132,7 +137,7 @@ func (s *StockAdjustmentService) Create(
 			return 0, ErrAdjustmentProductNotFound
 		}
 
-		if !strings.EqualFold(product.Status, "ACTIVE") {
+		if !strings.EqualFold(strings.TrimSpace(product.Status), "ACTIVE") {
 			return 0, ErrAdjustmentProductInactive
 		}
 	}
@@ -162,12 +167,26 @@ func (s *StockAdjustmentService) Create(
 
 	transactionID, err := s.adjustmentRepo.Create(ctx, params)
 
-	if errors.Is(err, repository.ErrAdjustmentNoChanges) {
-		return 0, ErrAdjustmentNoChanges
-	}
-
 	if err != nil {
-		return 0, err
+		switch {
+		case errors.Is(err, repository.ErrAdjustmentWarehouseNotFound):
+			return 0, ErrAdjustmentWarehouseNotFound
+
+		case errors.Is(err, repository.ErrAdjustmentWarehouseInactive):
+			return 0, ErrAdjustmentWarehouseInactive
+
+		case errors.Is(err, repository.ErrAdjustmentProductNotFound):
+			return 0, ErrAdjustmentProductNotFound
+
+		case errors.Is(err, repository.ErrAdjustmentProductInactive):
+			return 0, ErrAdjustmentProductInactive
+
+		case errors.Is(err, repository.ErrAdjustmentNoChanges):
+			return 0, ErrAdjustmentNoChanges
+
+		default:
+			return 0, fmt.Errorf("gagal membuat stock adjustment: %w", err)
+		}
 	}
 
 	return transactionID, nil
@@ -179,6 +198,12 @@ func (s *StockAdjustmentService) GetAll(
 	search string,
 ) ([]repository.StockAdjustmentHistory, int64, error) {
 	if page < 1 || limit < 1 || limit > 100 {
+		return nil, 0, ErrInvalidPagination
+	}
+
+	maxInt := int(^uint(0) >> 1)
+
+	if page-1 > maxInt/limit {
 		return nil, 0, ErrInvalidPagination
 	}
 

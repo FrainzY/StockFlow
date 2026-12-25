@@ -38,9 +38,15 @@ func (s *CategoryService) GetAll(
 		return nil, 0, ErrInvalidPagination
 	}
 
-	search = strings.TrimSpace(search)
+	maxInt := int(^uint(0) >> 1)
+
+	if page-1 > maxInt/limit {
+		return nil, 0, ErrInvalidPagination
+	}
 
 	offset := (page - 1) * limit
+
+	search = strings.TrimSpace(search)
 
 	return s.categoryRepository.FindAll(
 		ctx,
@@ -96,6 +102,10 @@ func (s *CategoryService) Create(
 	}
 
 	if err := s.categoryRepository.Create(ctx, category); err != nil {
+		if repository.IsUniqueViolation(err) {
+			return nil, ErrCategoryDuplicate
+		}
+
 		return nil, err
 	}
 
@@ -132,6 +142,14 @@ func (s *CategoryService) Update(
 	category.Description = description
 
 	if err := s.categoryRepository.Update(ctx, category); err != nil {
+		if errors.Is(err, repository.ErrCategoryNotFound) {
+			return nil, ErrCategoryNotFound
+		}
+
+		if repository.IsUniqueViolation(err) {
+			return nil, ErrCategoryDuplicate
+		}
+
 		return nil, err
 	}
 
@@ -148,12 +166,11 @@ func (s *CategoryService) UpdateStatus(
 		return nil, err
 	}
 
-	err = s.categoryRepository.UpdateStatus(
-		ctx,
-		id,
-		isActive,
-	)
-	if err != nil {
+	if err := s.categoryRepository.UpdateStatus(ctx, id, isActive); err != nil {
+		if errors.Is(err, repository.ErrCategoryNotFound) {
+			return nil, ErrCategoryNotFound
+		}
+
 		return nil, err
 	}
 

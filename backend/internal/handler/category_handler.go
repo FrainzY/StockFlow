@@ -2,12 +2,13 @@ package handler
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 
-	"stockflow/backend/internal/service"
-
 	"github.com/gin-gonic/gin"
+
+	"stockflow/backend/internal/service"
 )
 
 type CategoryHandler struct {
@@ -39,19 +40,21 @@ type updateCategoryStatusRequest struct {
 func (h *CategoryHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Parameter page tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter page tidak valid",
+		)
 		return
 	}
 
 	limit, err := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Parameter limit tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter limit tidak valid",
+		)
 		return
 	}
 
@@ -68,24 +71,23 @@ func (h *CategoryHandler) GetAll(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   categories,
-		"meta": gin.H{
-			"page":  page,
-			"limit": limit,
-			"total": total,
-		},
-	})
+	respondPaginated(
+		c,
+		categories,
+		page,
+		limit,
+		total,
+	)
 }
 
 func (h *CategoryHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID kategori tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"ID kategori tidak valid",
+		)
 		return
 	}
 
@@ -98,144 +100,161 @@ func (h *CategoryHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   category,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"",
+		category,
+	)
 }
 
 func (h *CategoryHandler) Create(c *gin.Context) {
-	var req createCategoryRequest
+	var request createCategoryRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &request); err != nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Format request tidak valid",
+		)
 		return
 	}
 
 	category, err := h.categoryService.Create(
 		c.Request.Context(),
-		req.Name,
-		req.Description,
+		request.Name,
+		request.Description,
 	)
 	if err != nil {
 		h.handleError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
-		"status":  "success",
-		"message": "Kategori berhasil dibuat",
-		"data":    category,
-	})
+	respondSuccess(
+		c,
+		http.StatusCreated,
+		"Kategori berhasil dibuat",
+		category,
+	)
 }
 
 func (h *CategoryHandler) Update(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID kategori tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"ID kategori tidak valid",
+		)
 		return
 	}
 
-	var req updateCategoryRequest
+	var request updateCategoryRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &request); err != nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Format request tidak valid",
+		)
 		return
 	}
 
 	category, err := h.categoryService.Update(
 		c.Request.Context(),
 		id,
-		req.Name,
-		req.Description,
+		request.Name,
+		request.Description,
 	)
 	if err != nil {
 		h.handleError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "Kategori berhasil diperbarui",
-		"data":    category,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Kategori berhasil diperbarui",
+		category,
+	)
 }
 
 func (h *CategoryHandler) UpdateStatus(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID kategori tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"ID kategori tidak valid",
+		)
 		return
 	}
 
-	var req updateCategoryStatusRequest
+	var request updateCategoryStatusRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &request); err != nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Format request tidak valid",
+		)
 		return
 	}
 
-	if req.IsActive == nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Field is_active wajib diisi",
-		})
+	if request.IsActive == nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Field is_active wajib diisi",
+		)
 		return
 	}
 
 	category, err := h.categoryService.UpdateStatus(
 		c.Request.Context(),
 		id,
-		*req.IsActive,
+		*request.IsActive,
 	)
 	if err != nil {
 		h.handleError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "Status kategori berhasil diperbarui",
-		"data":    category,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Status kategori berhasil diperbarui",
+		category,
+	)
 }
 
 func (h *CategoryHandler) handleError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, service.ErrCategoryNotFound):
-		c.JSON(http.StatusNotFound, gin.H{
-			"status":  "error",
-			"message": err.Error(),
-		})
+		respondError(
+			c,
+			http.StatusNotFound,
+			err.Error(),
+		)
 
 	case errors.Is(err, service.ErrCategoryNameEmpty),
 		errors.Is(err, service.ErrCategoryNameTooLong),
 		errors.Is(err, service.ErrCategoryDuplicate),
 		errors.Is(err, service.ErrInvalidPagination):
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": err.Error(),
-		})
+
+		respondError(
+			c,
+			http.StatusBadRequest,
+			err.Error(),
+		)
 
 	default:
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "Terjadi kesalahan pada server",
-		})
+		log.Printf("ERROR CategoryHandler: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan pada server",
+		)
 	}
 }

@@ -30,6 +30,7 @@ var (
 
 	ErrStockOutInsufficientStock = errors.New("stok tidak mencukupi")
 	ErrStockOutNotFound          = errors.New("stock out tidak ditemukan")
+	ErrStockOutInvalidCreatedBy  = errors.New("created_by tidak valid")
 )
 
 var maxStockOutQuantity = decimal.New(999999999999999, -2)
@@ -69,6 +70,10 @@ func (s *StockOutService) Create(
 		return 0, ErrStockOutWarehouseRequired
 	}
 
+	if input.CreatedBy <= 0 {
+		return 0, ErrStockOutInvalidCreatedBy
+	}
+
 	// 2. Check source warehouse.
 	warehouse, err := s.warehouseRepo.FindByID(
 		ctx,
@@ -82,7 +87,7 @@ func (s *StockOutService) Create(
 		return 0, ErrStockOutWarehouseNotFound
 	}
 
-	if !strings.EqualFold(warehouse.Status, "ACTIVE") {
+	if !strings.EqualFold(strings.TrimSpace(warehouse.Status), "ACTIVE") {
 		return 0, ErrStockOutWarehouseInactive
 	}
 
@@ -128,7 +133,7 @@ func (s *StockOutService) Create(
 			return 0, ErrStockOutProductNotFound
 		}
 
-		if !strings.EqualFold(product.Status, "ACTIVE") {
+		if !strings.EqualFold(strings.TrimSpace(product.Status), "ACTIVE") {
 			return 0, ErrStockOutProductInactive
 		}
 	}
@@ -152,15 +157,25 @@ func (s *StockOutService) Create(
 		},
 	)
 	if err != nil {
-		if errors.Is(err, repository.ErrInsufficientStock) {
-			return 0, fmt.Errorf(
-				"%w: %v",
-				ErrStockOutInsufficientStock,
-				err,
-			)
-		}
+		switch {
+		case errors.Is(err, repository.ErrStockOutWarehouseNotFound):
+			return 0, ErrStockOutWarehouseNotFound
 
-		return 0, fmt.Errorf("gagal membuat stock out: %w", err)
+		case errors.Is(err, repository.ErrStockOutWarehouseInactive):
+			return 0, ErrStockOutWarehouseInactive
+
+		case errors.Is(err, repository.ErrStockOutProductNotFound):
+			return 0, ErrStockOutProductNotFound
+
+		case errors.Is(err, repository.ErrStockOutProductInactive):
+			return 0, ErrStockOutProductInactive
+
+		case errors.Is(err, repository.ErrStockOutInsufficientStock):
+			return 0, ErrStockOutInsufficientStock
+
+		default:
+			return 0, fmt.Errorf("gagal membuat stock out: %w", err)
+		}
 	}
 
 	return transactionID, nil
@@ -177,6 +192,12 @@ func (s *StockOutService) GetAll(
 	}
 
 	// 2. Calculate offset.
+	maxInt := int(^uint(0) >> 1)
+
+	if page-1 > maxInt/limit {
+		return nil, 0, ErrInvalidPagination
+	}
+
 	offset := (page - 1) * limit
 
 	// 3. Normalize search keyword.

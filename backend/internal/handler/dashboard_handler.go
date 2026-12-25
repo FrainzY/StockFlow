@@ -23,22 +23,26 @@ func NewDashboardHandler(
 }
 
 func (h *DashboardHandler) GetSummary(c *gin.Context) {
-	summary, err := h.dashboardService.GetSummary(c.Request.Context())
+	summary, err := h.dashboardService.GetSummary(
+		c.Request.Context(),
+	)
 	if err != nil {
-		log.Printf("ERROR GetSummary Dashboard: %v", err)
+		log.Printf("ERROR GetSummary Dashboard: %+v", err)
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "terjadi kesalahan saat mengambil dashboard summary",
-		})
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat mengambil dashboard summary",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "dashboard summary berhasil diambil",
-		"data":    summary,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Dashboard summary berhasil diambil",
+		summary,
+	)
 }
 
 func (h *DashboardHandler) GetLowStock(c *gin.Context) {
@@ -51,17 +55,19 @@ func (h *DashboardHandler) GetLowStock(c *gin.Context) {
 		search,
 	)
 	if err != nil {
-		log.Printf("ERROR GetLowStock: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "terjadi kesalahan saat mengambil low stock products",
-		})
+		log.Printf("ERROR GetLowStock Dashboard: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat mengambil low stock products",
+		)
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "success",
-		"message": "low stock products berhasil diambil",
+		"message": "Low stock products berhasil diambil",
 		"data":    products,
 		"pagination": gin.H{
 			"total":  total,
@@ -80,17 +86,19 @@ func (h *DashboardHandler) GetRecentTransactions(c *gin.Context) {
 		offset,
 	)
 	if err != nil {
-		log.Printf("ERROR GetRecentTransactions: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "terjadi kesalahan saat mengambil recent transactions",
-		})
+		log.Printf("ERROR GetRecentTransactions Dashboard: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat mengambil recent transactions",
+		)
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "success",
-		"message": "recent transactions berhasil diambil",
+		"message": "Recent transactions berhasil diambil",
 		"data":    transactions,
 		"pagination": gin.H{
 			"total":  total,
@@ -106,8 +114,18 @@ func parsePagination(c *gin.Context) (int, int, string) {
 		limit = 10
 	}
 
+	if limit > 100 {
+		limit = 100
+	}
+
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil || page <= 0 {
+		page = 1
+	}
+
+	maxInt := int(^uint(0) >> 1)
+
+	if page-1 > maxInt/limit {
 		page = 1
 	}
 

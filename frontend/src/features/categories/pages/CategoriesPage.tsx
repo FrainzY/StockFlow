@@ -1,17 +1,18 @@
-import { Plus, Package } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useCategories } from "../hooks/useCategories";
 import { useUpdateCategoryStatus } from "../hooks/useCategoryMutations";
-import type { Category } from "../types/category.types";
-import CategoryFormModal from "../components/CategoryFormModal";
 
-import ActionButtons from "../../../shared/components/ActionButtons";
-import StatusBadge from "../../../shared/components/StatusBadge";
-import Pagination from "../../../shared/components/Pagination";
+import type { Category } from "../types/category.types";
+
+import CategoryFormModal from "../components/CategoryFormModal";
+import CategoryTable from "../components/CategoryTable";
+
 import SearchInput from "../../../shared/components/SearchInput";
-import { useToast } from "../../../shared/hooks/useToast";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
+
+import { useToast } from "../../../shared/hooks/useToast";
 import { useAuth } from "../../auth/context/auth.context";
 import { getPermissions } from "../../../lib/permissions";
 
@@ -24,7 +25,9 @@ const CategoriesPage = () => {
 
     const { showToast } = useToast();
 
+    // STATE
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
     const [pendingCategory, setPendingCategory] = useState<{
         id: number;
         isActive: boolean;
@@ -35,9 +38,13 @@ const CategoriesPage = () => {
     const [debouncedSearch, setDebouncedSearch] = useState("");
 
     const [isModalOpen, setIsModalOpen] = useState(false);
+
     const [selectedCategory, setSelectedCategory] =
         useState<Category | null>(null);
 
+    const limit = 10;
+
+    // MUTATION
     const updateCategoryStatusMutation = useUpdateCategoryStatus();
 
     const handleToggleStatus = (
@@ -102,7 +109,7 @@ const CategoriesPage = () => {
         }
     };
 
-    // Debounce pencarian agar API tidak dipanggil setiap kali mengetik.
+    // DEBOUNCE SEARCH
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(search);
@@ -112,8 +119,7 @@ const CategoriesPage = () => {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const limit = 10;
-
+    // FETCH DATA
     const {
         data,
         isLoading,
@@ -165,145 +171,33 @@ const CategoriesPage = () => {
             </div>
 
             {/* Category Table */}
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-200 px-4 py-4 sm:px-5">
-                    <h2 className="font-semibold text-slate-800">
-                        Daftar Kategori
-                    </h2>
-                </div>
+            <CategoryTable
+                categories={categories}
+                isLoading={isLoading}
+                isError={isError}
+                error={error}
+                canManageMasterData={canManageMasterData}
+                isPending={updateCategoryStatusMutation.isPending}
+                page={page}
+                limit={limit}
+                total={total}
+                totalPages={totalPages}
+                onEdit={setSelectedCategory}
+                onToggleStatus={handleToggleStatus}
+                onPageChange={setPage}
+            />
 
-                {isLoading ? (
-                    <div className="p-10 text-center text-sm text-slate-500">
-                        Memuat data kategori...
-                    </div>
-                ) : isError ? (
-                    <div className="p-10 text-center text-sm text-red-500">
-                        Gagal mengambil data kategori: {error?.message}
-                    </div>
-                ) : categories.length === 0 ? (
-                    <div className="p-10 text-center">
-                        <Package
-                            size={36}
-                            className="mx-auto mb-3 text-slate-300"
-                        />
-
-                        <p className="font-medium text-slate-700">
-                            Kategori tidak ditemukan
-                        </p>
-
-                        <p className="mt-1 text-sm text-slate-500">
-                            Coba gunakan kata kunci pencarian lain.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[650px] text-left text-sm">
-                            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                                <tr>
-                                    <th className="px-3 py-4 sm:px-5">
-                                        No.
-                                    </th>
-
-                                    <th className="px-3 py-4 sm:px-5">
-                                        Nama Kategori
-                                    </th>
-
-                                    <th className="px-3 py-4 sm:px-5">
-                                        Deskripsi
-                                    </th>
-
-                                    <th className="px-3 py-4 sm:px-5">
-                                        Status
-                                    </th>
-
-                                    {canManageMasterData && (
-                                        <th className="px-3 py-4 text-right sm:px-5">
-                                            Aksi
-                                        </th>
-                                    )}
-                                </tr>
-                            </thead>
-
-                            <tbody className="divide-y divide-slate-100">
-                                {categories.map((category, index) => (
-                                    <tr
-                                        key={category.id}
-                                        className="transition hover:bg-slate-50"
-                                    >
-                                        <td className="whitespace-nowrap px-3 py-4 text-slate-500 sm:px-5">
-                                            {(page - 1) * limit + index + 1}
-                                        </td>
-
-                                        <td className="px-3 py-4 font-medium text-slate-800 sm:px-5">
-                                            {category.name}
-                                        </td>
-
-                                        <td className="px-3 py-4 text-slate-600 sm:px-5">
-                                            {category.description || "-"}
-                                        </td>
-
-                                        <td className="whitespace-nowrap px-3 py-4 sm:px-5">
-                                            <StatusBadge
-                                                isActive={category.is_active}
-                                            />
-                                        </td>
-
-                                        {canManageMasterData && (
-                                            <td className="px-3 py-4 sm:px-5">
-                                                <div className="flex justify-end">
-                                                    <ActionButtons
-                                                        onEdit={() =>
-                                                            setSelectedCategory(category)
-                                                        }
-                                                        onToggleStatus={() =>
-                                                            handleToggleStatus(
-                                                                category.id,
-                                                                category.is_active,
-                                                            )
-                                                        }
-                                                        isActive={category.is_active}
-                                                        isPending={
-                                                            updateCategoryStatusMutation.isPending
-                                                        }
-                                                    />
-                                                </div>
-                                            </td>
-                                        )}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-
-                {/* Pagination */}
-                {!isLoading && !isError && categories.length > 0 && (
-                    <div className="border-t border-slate-200">
-                        <div className="px-4 pt-4 sm:px-5">
-                            <p className="text-sm text-slate-500">
-                                Menampilkan {categories.length} dari {total} kategori
-                            </p>
-                        </div>
-
-                        <Pagination
-                            currentPage={page}
-                            totalPages={Math.max(totalPages, 1)}
-                            onPageChange={setPage}
-                        />
-                    </div>
-                )}
-            </div>
-
+            {/* Confirm Dialog */}
             <ConfirmDialog
                 isOpen={isConfirmOpen}
                 title="Konfirmasi Perubahan Status"
                 message={
                     pendingCategory
                         ? `Apakah Anda yakin ingin ${
-                            pendingCategory.isActive
-                                ? "menonaktifkan"
-                                : "mengaktifkan"
-                        } kategori ini?`
+                              pendingCategory.isActive
+                                  ? "menonaktifkan"
+                                  : "mengaktifkan"
+                          } kategori ini?`
                         : ""
                 }
                 confirmText={

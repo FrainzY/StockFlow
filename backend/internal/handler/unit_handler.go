@@ -2,12 +2,13 @@ package handler
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 
-	"stockflow/backend/internal/service"
-
 	"github.com/gin-gonic/gin"
+
+	"stockflow/backend/internal/service"
 )
 
 type UnitHandler struct {
@@ -37,46 +38,33 @@ type updateUnitStatusRequest struct {
 func (h *UnitHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Parameter page tidak valid",
-		})
+		respondError(c, http.StatusBadRequest, "Parameter page tidak valid")
 		return
 	}
 
 	limit, err := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Parameter limit tidak valid",
-		})
+		respondError(c, http.StatusBadRequest, "Parameter limit tidak valid")
 		return
 	}
 
-	units, total, err := h.unitService.GetAll(c.Request.Context(), page, limit)
+	units, total, err := h.unitService.GetAll(
+		c.Request.Context(),
+		page,
+		limit,
+	)
 	if err != nil {
 		h.handleError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   units,
-		"meta": gin.H{
-			"page":  page,
-			"limit": limit,
-			"total": total,
-		},
-	})
+	respondPaginated(c, units, page, limit, total)
 }
 
 func (h *UnitHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID satuan tidak valid",
-		})
+		respondError(c, http.StatusBadRequest, "ID satuan tidak valid")
 		return
 	}
 
@@ -86,20 +74,14 @@ func (h *UnitHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   unit,
-	})
+	respondSuccess(c, http.StatusOK, "", unit)
 }
 
 func (h *UnitHandler) Create(c *gin.Context) {
 	var req createUnitRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &req); err != nil {
+		respondError(c, http.StatusBadRequest, "Format request tidak valid")
 		return
 	}
 
@@ -113,30 +95,25 @@ func (h *UnitHandler) Create(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
-		"status":  "success",
-		"message": "Satuan berhasil dibuat",
-		"data":    unit,
-	})
+	respondSuccess(
+		c,
+		http.StatusCreated,
+		"Satuan berhasil dibuat",
+		unit,
+	)
 }
 
 func (h *UnitHandler) Update(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID satuan tidak valid",
-		})
+		respondError(c, http.StatusBadRequest, "ID satuan tidak valid")
 		return
 	}
 
 	var req updateUnitRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &req); err != nil {
+		respondError(c, http.StatusBadRequest, "Format request tidak valid")
 		return
 	}
 
@@ -151,38 +128,34 @@ func (h *UnitHandler) Update(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "Satuan berhasil diperbarui",
-		"data":    unit,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Satuan berhasil diperbarui",
+		unit,
+	)
 }
 
 func (h *UnitHandler) UpdateStatus(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID satuan tidak valid",
-		})
+		respondError(c, http.StatusBadRequest, "ID satuan tidak valid")
 		return
 	}
 
 	var req updateUnitStatusRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &req); err != nil {
+		respondError(c, http.StatusBadRequest, "Format request tidak valid")
 		return
 	}
 
 	if req.IsActive == nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Field is_active wajib diisi",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Field is_active wajib diisi",
+		)
 		return
 	}
 
@@ -196,20 +169,18 @@ func (h *UnitHandler) UpdateStatus(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "Status satuan berhasil diperbarui",
-		"data":    unit,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Status satuan berhasil diperbarui",
+		unit,
+	)
 }
 
 func (h *UnitHandler) handleError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, service.ErrUnitNotFound):
-		c.JSON(http.StatusNotFound, gin.H{
-			"status":  "error",
-			"message": err.Error(),
-		})
+		respondError(c, http.StatusNotFound, err.Error())
 
 	case errors.Is(err, service.ErrUnitNameEmpty),
 		errors.Is(err, service.ErrUnitNameTooLong),
@@ -218,15 +189,15 @@ func (h *UnitHandler) handleError(c *gin.Context, err error) {
 		errors.Is(err, service.ErrUnitDuplicateName),
 		errors.Is(err, service.ErrUnitDuplicateSymbol),
 		errors.Is(err, service.ErrInvalidPagination):
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": err.Error(),
-		})
+		respondError(c, http.StatusBadRequest, err.Error())
 
 	default:
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "Terjadi kesalahan pada server",
-		})
+		log.Printf("ERROR UnitHandler: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan pada server",
+		)
 	}
 }

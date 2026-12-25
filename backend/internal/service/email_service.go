@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/url"
 	"strings"
 	"time"
 
@@ -44,6 +45,19 @@ func (s *EmailService) SendPasswordResetEmail(
 	toAddress, err := mail.ParseAddress(to)
 	if err != nil {
 		return fmt.Errorf("format email penerima tidak valid: %w", err)
+	}
+
+	parsedURL, err := url.ParseRequestURI(resetURL)
+	if err != nil {
+		return fmt.Errorf("reset URL tidak valid: %w", err)
+	}
+
+	if parsedURL.Scheme != "https" && parsedURL.Scheme != "http" {
+		return fmt.Errorf("scheme reset URL tidak valid")
+	}
+
+	if parsedURL.Host == "" {
+		return fmt.Errorf("host reset URL tidak valid")
 	}
 
 	address := net.JoinHostPort(s.host, s.port)
@@ -120,48 +134,49 @@ func (s *EmailService) SendPasswordResetEmail(
 	safeResetURL := html.EscapeString(resetURL)
 
 	body := fmt.Sprintf(`
-<!DOCTYPE html>
-<html>
-<body>
-	<h2>Reset Password StockFlow</h2>
+		<!DOCTYPE html>
+		<html>
+		<body>
+			<h2>Reset Password StockFlow</h2>
 
-	<p>
-		Kami menerima permintaan untuk mengatur ulang
-		password akun StockFlow kamu.
-	</p>
+			<p>
+				Kami menerima permintaan untuk mengatur ulang
+				password akun StockFlow kamu.
+			</p>
 
-	<p>
-		Klik tombol berikut untuk membuat password baru:
-	</p>
+			<p>
+				Klik tombol berikut untuk membuat password baru:
+			</p>
 
-	<p>
-		<a href="%s"
-			style="
-				display: inline-block;
-				padding: 12px 20px;
-				background-color: #2563eb;
-				color: white;
-				text-decoration: none;
-				border-radius: 6px;
-			">
-			Reset Password
-		</a>
-	</p>
+			<p>
+				<a href="%s"
+					style="
+						display: inline-block;
+						padding: 12px 20px;
+						background-color: #2563eb;
+						color: white;
+						text-decoration: none;
+						border-radius: 6px;
+					">
+					Reset Password
+				</a>
+			</p>
 
-	<p>
-		Link ini hanya berlaku selama 30 menit
-		dan hanya dapat digunakan satu kali.
-	</p>
+			<p>
+				Link ini hanya berlaku selama 30 menit
+				dan hanya dapat digunakan satu kali.
+			</p>
 
-	<p>
-		Jika kamu tidak meminta reset password,
-		abaikan email ini.
-	</p>
+			<p>
+				Jika kamu tidak meminta reset password,
+				abaikan email ini.
+			</p>
 
-	<p>Salam,<br>Tim StockFlow</p>
-</body>
-</html>
-`, safeResetURL)
+			<p>Salam,<br>Tim StockFlow</p>
+		</body>
+		</html>
+		`, safeResetURL,
+	)
 
 	message := strings.Join([]string{
 		"From: " + fromAddress.String(),

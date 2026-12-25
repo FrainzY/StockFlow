@@ -13,7 +13,6 @@ type HealthHandler struct {
 	db *pgxpool.Pool
 }
 
-// GET /api/v1/health
 func NewHealthHandler(db *pgxpool.Pool) *HealthHandler {
 	return &HealthHandler{db: db}
 }
@@ -33,7 +32,7 @@ func (h *HealthHandler) CheckDatabase(c *gin.Context) {
 
 	if err := h.db.Ping(ctx); err != nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{
-			"status":   "error",
+			"status":   "unhealthy",
 			"database": "disconnected",
 			"message":  "database connection failed",
 		})

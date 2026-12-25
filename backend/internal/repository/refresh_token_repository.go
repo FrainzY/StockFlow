@@ -141,19 +141,19 @@ func (r *RefreshTokenRepository) RevokeAllByUserIDTx(
 	return err
 }
 
-func (r *PasswordResetTokenRepository) FindUserIDByTokenHash(
+func (r *RefreshTokenRepository) FindUserIDByTokenHash(
 	ctx context.Context,
 	tokenHash string,
 ) (int64, error) {
 	var userID int64
 
 	err := r.db.QueryRow(ctx, `
-		SELECT user_id
-		FROM password_reset_tokens
-		WHERE token_hash = $1
-			AND used_at IS NULL
-			AND expires_at > NOW()
-	`, tokenHash).Scan(&userID)
+        SELECT user_id
+        FROM refresh_tokens
+        WHERE token_hash = $1
+            AND revoked_at IS NULL
+            AND expires_at > NOW()
+    `, tokenHash).Scan(&userID)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil

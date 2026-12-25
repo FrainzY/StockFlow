@@ -37,10 +37,7 @@ const StockAdjustmentFormModal = ({
 
     const { showToast } = useToast();
 
-    // ============================================
     // FETCH DATA
-    // ============================================
-
     const {
         data: productData,
         isLoading: isLoadingProducts,
@@ -69,10 +66,7 @@ const StockAdjustmentFormModal = ({
 
     const isPending = createMutation.isPending;
 
-    // ============================================
     // FILTER DATA
-    // ============================================
-
     const products = (productData?.products ?? []).filter(
         (product) => product.status.toLowerCase() === "active",
     );
@@ -83,10 +77,7 @@ const StockAdjustmentFormModal = ({
 
     const inventories = inventoryData?.data ?? [];
 
-    // ============================================
     // FETCH STATUS
-    // ============================================
-
     const isLoadingData =
         isLoadingProducts ||
         isLoadingWarehouses ||
@@ -97,10 +88,7 @@ const StockAdjustmentFormModal = ({
         isWarehousesError ||
         (Boolean(warehouseId) && isInventoryError);
 
-    // ============================================
     // GET CURRENT SYSTEM STOCK
-    // ============================================
-
     const getCurrentStock = (productId: number) => {
         const inventory = inventories.find(
             (item) => item.product_id === productId,
@@ -109,10 +97,7 @@ const StockAdjustmentFormModal = ({
         return inventory ? Number(inventory.quantity) : 0;
     };
 
-    // ============================================
     // ITEM HANDLERS
-    // ============================================
-
     const handleWarehouseChange = (value: string) => {
         if (isPending) return;
 
@@ -166,18 +151,12 @@ const StockAdjustmentFormModal = ({
         );
     };
 
-    // ============================================
     // VALIDATE QUANTITY
-    // ============================================
-
     const isValidDecimal = (value: string) => {
         return /^\d+(\.\d{1,2})?$/.test(value);
     };
 
-    // ============================================
     // SUBMIT HANDLER
-    // ============================================
-
     const handleSubmit = () => {
         if (isPending) return;
 
@@ -301,10 +280,7 @@ const StockAdjustmentFormModal = ({
             return;
         }
 
-        // ========================================
         // CREATE STOCK ADJUSTMENT
-        // ========================================
-
         createMutation.mutate(
             {
                 warehouse_id: Number(warehouseId),
@@ -347,10 +323,6 @@ const StockAdjustmentFormModal = ({
             },
         );
     };
-
-    // ============================================
-    // RENDER
-    // ============================================
 
     return (
         <div

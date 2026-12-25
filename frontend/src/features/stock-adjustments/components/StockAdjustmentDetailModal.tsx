@@ -17,10 +17,7 @@ const StockAdjustmentDetailModal = ({
 
     const transaction = data?.data;
 
-    // ============================================
     // FORMAT QUANTITY
-    // ============================================
-
     const formatQuantity = (value: string | number) => {
         const quantity = Number(value);
 
@@ -34,10 +31,7 @@ const StockAdjustmentDetailModal = ({
         });
     };
 
-    // ============================================
     // FORMAT DATE
-    // ============================================
-
     const formatDate = (value: string) => {
         const date = new Date(value);
 
@@ -51,20 +45,13 @@ const StockAdjustmentDetailModal = ({
         });
     };
 
-    // ============================================
     // DIFFERENCE COLOR
-    // ============================================
-
     const getDifferenceColor = (value: number) => {
         if (value > 0) return "text-green-600";
         if (value < 0) return "text-red-600";
 
         return "text-gray-600";
     };
-
-    // ============================================
-    // RENDER
-    // ============================================
 
     return (
         <div

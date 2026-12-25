@@ -7,10 +7,7 @@ import {
 
 import type { StockOutParams } from "../types/stock-out.types";
 
-// ============================================
 // STOCK OUT HISTORY
-// ============================================
-
 export const useStockOut = (
     params: StockOutParams = {},
 ) => {
@@ -21,10 +18,7 @@ export const useStockOut = (
     });
 };
 
-// ============================================
 // STOCK OUT DETAIL
-// ============================================
-
 export const useStockOutDetail = (
     id: number | null,
 ) => {

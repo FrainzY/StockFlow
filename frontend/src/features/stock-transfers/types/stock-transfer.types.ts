@@ -1,5 +1,6 @@
 export type DecimalValue = string | number;
 
+// STOCK TRANSFER HISTORY
 export interface StockTransferHistory {
     id: number;
     transaction_number: string;
@@ -34,6 +35,7 @@ export interface StockTransferResponse {
     pagination: StockTransferPagination;
 }
 
+// STOCK TRANSFER DETAIL
 export interface StockTransferDetailItem {
     id: number;
     product_id: number;
@@ -51,6 +53,7 @@ export interface StockTransferDetailResponse {
     data: StockTransferDetail;
 }
 
+// CREATE STOCK TRANSFER
 export interface CreateStockTransferItem {
     product_id: number;
     quantity: DecimalValue;
@@ -69,6 +72,7 @@ export interface CreateStockTransferResponse {
     transaction_id: number;
 }
 
+// QUERY PARAMETERS
 export interface StockTransferParams {
     page?: number;
     limit?: number;

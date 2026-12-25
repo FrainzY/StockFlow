@@ -27,7 +27,7 @@ type createStockInRequest struct {
 	DestinationWarehouseID int64               `json:"destination_warehouse_id" binding:"required,gt=0"`
 	Reason                 string              `json:"reason"`
 	Notes                  string              `json:"notes"`
-	Items                  []createStockInItem `json:"items" binding:"required,min=1,dive"`
+	Items                  []createStockInItem `json:"items" binding:"required,min=1,max=100,dive"`
 }
 
 type createStockInItem struct {
@@ -38,27 +38,32 @@ type createStockInItem struct {
 func (h *StockInHandler) Create(c *gin.Context) {
 	var req createStockInRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "format request tidak valid",
-			"error":   err.Error(),
-		})
+	if err := bindJSON(c, &req); err != nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Format request tidak valid",
+		)
 		return
 	}
 
 	userIDValue, exists := c.Get("user_id")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"message": "user tidak terautentikasi",
-		})
+		respondError(
+			c,
+			http.StatusUnauthorized,
+			"User tidak terautentikasi",
+		)
 		return
 	}
 
 	userID, ok := userIDValue.(int64)
-	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"message": "identitas user tidak valid",
-		})
+	if !ok || userID <= 0 {
+		respondError(
+			c,
+			http.StatusUnauthorized,
+			"Identitas user tidak valid",
+		)
 		return
 	}
 
@@ -87,33 +92,39 @@ func (h *StockInHandler) Create(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
-		"message":        "stock in berhasil dibuat",
-		"transaction_id": transactionID,
-	})
+	respondSuccess(
+		c,
+		http.StatusCreated,
+		"Stock in berhasil dibuat",
+		gin.H{
+			"transaction_id": transactionID,
+		},
+	)
 }
 
 func (h *StockInHandler) GetAll(c *gin.Context) {
-	// 1. Read pagination parameters.
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "parameter page harus berupa angka",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter page harus berupa angka",
+		)
 		return
 	}
 
 	limit, err := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "parameter limit harus berupa angka",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter limit harus berupa angka",
+		)
 		return
 	}
 
 	search := c.Query("search")
 
-	// 2. Get stock in history.
 	results, total, err := h.stockInService.GetAll(
 		c.Request.Context(),
 		page,
@@ -122,94 +133,118 @@ func (h *StockInHandler) GetAll(c *gin.Context) {
 	)
 	if err != nil {
 		if errors.Is(err, service.ErrInvalidPagination) {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"message": err.Error(),
-			})
+			respondError(
+				c,
+				http.StatusBadRequest,
+				err.Error(),
+			)
 			return
 		}
 
 		log.Printf("ERROR GetAll StockIn: %+v", err)
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "terjadi kesalahan saat mengambil stock in",
-		})
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat mengambil stock in",
+		)
 		return
 	}
 
-	// 3. Return paginated response.
-	c.JSON(http.StatusOK, gin.H{
-		"data": results,
-		"pagination": gin.H{
-			"page":        page,
-			"limit":       limit,
-			"total":       total,
-			"total_pages": (total + int64(limit) - 1) / int64(limit),
-		},
-	})
+	respondPaginated(
+		c,
+		results,
+		page,
+		limit,
+		total,
+	)
 }
 
 func (h *StockInHandler) GetByID(c *gin.Context) {
-	// 1. Parse transaction ID.
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "ID stock in tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"ID stock in tidak valid",
+		)
 		return
 	}
 
-	// 2. Get stock in detail.
 	detail, err := h.stockInService.GetByID(
 		c.Request.Context(),
 		id,
 	)
 	if err != nil {
 		if errors.Is(err, service.ErrStockInNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{
-				"message": err.Error(),
-			})
+			respondError(
+				c,
+				http.StatusNotFound,
+				err.Error(),
+			)
 			return
 		}
 
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "terjadi kesalahan saat mengambil stock in detail",
-		})
+		log.Printf("ERROR GetByID StockIn: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat mengambil stock in detail",
+		)
 		return
 	}
 
-	// 3. Return transaction detail.
-	c.JSON(http.StatusOK, gin.H{
-		"data": detail,
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"",
+		detail,
+	)
 }
 
 func (h *StockInHandler) handleCreateError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, service.ErrStockInWarehouseRequired),
 		errors.Is(err, service.ErrStockInItemsRequired),
+		errors.Is(err, service.ErrStockInItemsLimitExceeded),
 		errors.Is(err, service.ErrStockInDuplicateProduct),
 		errors.Is(err, service.ErrStockInInvalidQuantity),
 		errors.Is(err, service.ErrStockInInvalidQuantityPrecision),
-		errors.Is(err, service.ErrStockInInvalidQuantityRange):
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": err.Error(),
-		})
+		errors.Is(err, service.ErrStockInInvalidQuantityRange),
+		errors.Is(err, service.ErrStockInInvalidCreatedBy):
+
+		respondError(
+			c,
+			http.StatusBadRequest,
+			err.Error(),
+		)
 
 	case errors.Is(err, service.ErrStockInWarehouseNotFound),
 		errors.Is(err, service.ErrStockInProductNotFound):
-		c.JSON(http.StatusNotFound, gin.H{
-			"message": err.Error(),
-		})
+
+		respondError(
+			c,
+			http.StatusNotFound,
+			err.Error(),
+		)
 
 	case errors.Is(err, service.ErrStockInWarehouseInactive),
 		errors.Is(err, service.ErrStockInProductInactive):
-		c.JSON(http.StatusUnprocessableEntity, gin.H{
-			"message": err.Error(),
-		})
+
+		respondError(
+			c,
+			http.StatusUnprocessableEntity,
+			err.Error(),
+		)
 
 	default:
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "terjadi kesalahan saat membuat stock in",
-		})
+		log.Printf("ERROR Create StockIn: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan saat membuat stock in",
+		)
 	}
 }

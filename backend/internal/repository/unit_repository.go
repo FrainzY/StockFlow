@@ -20,6 +20,8 @@ type UnitRepository struct {
 	db *pgxpool.Pool
 }
 
+var ErrUnitNotFound = errors.New("satuan tidak ditemukan")
+
 func NewUnitRepository(db *pgxpool.Pool) *UnitRepository {
 	return &UnitRepository{db: db}
 }
@@ -118,15 +120,22 @@ func (r *UnitRepository) Update(
 	ctx context.Context,
 	unit *Unit,
 ) error {
-	_, err := r.db.Exec(ctx, `
+	tag, err := r.db.Exec(ctx, `
 		UPDATE units
 		SET name = $1,
 			symbol = $2,
 			updated_at = NOW()
 		WHERE id = $3
 	`, unit.Name, unit.Symbol, unit.ID)
+	if err != nil {
+		return err
+	}
 
-	return err
+	if tag.RowsAffected() == 0 {
+		return ErrUnitNotFound
+	}
+
+	return nil
 }
 
 func (r *UnitRepository) UpdateStatus(
@@ -134,14 +143,21 @@ func (r *UnitRepository) UpdateStatus(
 	id int64,
 	isActive bool,
 ) error {
-	_, err := r.db.Exec(ctx, `
+	tag, err := r.db.Exec(ctx, `
 		UPDATE units
 		SET is_active = $1,
 			updated_at = NOW()
 		WHERE id = $2
 	`, isActive, id)
+	if err != nil {
+		return err
+	}
 
-	return err
+	if tag.RowsAffected() == 0 {
+		return ErrUnitNotFound
+	}
+
+	return nil
 }
 
 func (r *UnitRepository) IsDuplicateName(
@@ -156,7 +172,7 @@ func (r *UnitRepository) IsDuplicateName(
 			SELECT 1
 			FROM units
 			WHERE LOWER(name) = LOWER($1)
-				AND id != $2
+				AND id <> $2
 		)
 	`, name, excludeID).Scan(&exists)
 
@@ -175,26 +191,26 @@ func (r *UnitRepository) IsDuplicateSymbol(
 			SELECT 1
 			FROM units
 			WHERE LOWER(symbol) = LOWER($1)
-				AND id != $2
+				AND id <> $2
 		)
 	`, symbol, excludeID).Scan(&exists)
 
 	return exists, err
 }
 
-func GetUnitUniqueViolation(err error) error {
+func GetUnitUniqueViolation(err error) string {
 	var pgErr *pgconn.PgError
 
 	if !errors.As(err, &pgErr) || pgErr.Code != "23505" {
-		return nil
+		return ""
 	}
 
 	switch pgErr.ConstraintName {
 	case "idx_units_name_lower":
-		return errors.New("name")
-	case "idx_units_symbol_lower", "units_symbol_key":
-		return errors.New("symbol")
+		return "name"
+	case "idx_units_symbol_lower":
+		return "symbol"
 	default:
-		return errors.New("unknown")
+		return ""
 	}
 }

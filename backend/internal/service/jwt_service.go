@@ -62,11 +62,16 @@ func (s *JWTService) ValidateToken(tokenString string) (*JWTClaims, error) {
 		&JWTClaims{},
 		func(token *jwt.Token) (interface{}, error) {
 			if token.Method != jwt.SigningMethodHS256 {
-				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+				return nil, fmt.Errorf(
+					"unexpected signing method: %v",
+					token.Header["alg"],
+				)
 			}
 
 			return s.secret, nil
 		},
+		jwt.WithExpirationRequired(),
+		jwt.WithIssuedAt(),
 	)
 
 	if err != nil {
@@ -76,6 +81,26 @@ func (s *JWTService) ValidateToken(tokenString string) (*JWTClaims, error) {
 	claims, ok := token.Claims.(*JWTClaims)
 	if !ok || !token.Valid {
 		return nil, fmt.Errorf("invalid token")
+	}
+
+	if claims.UserID <= 0 {
+		return nil, fmt.Errorf("invalid user ID")
+	}
+
+	if claims.IssuedAt == nil {
+		return nil, fmt.Errorf("issued at claim is required")
+	}
+
+	expectedSubject := fmt.Sprintf("%d", claims.UserID)
+
+	if claims.Subject != expectedSubject {
+		return nil, fmt.Errorf("invalid subject")
+	}
+
+	switch claims.Role {
+	case "admin", "manager", "staff":
+	default:
+		return nil, fmt.Errorf("invalid role")
 	}
 
 	return claims, nil

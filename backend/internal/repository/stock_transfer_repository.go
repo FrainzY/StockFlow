@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -74,20 +75,105 @@ func NewStockTransferRepository(
 	}
 }
 
-var ErrTransferInsufficientStock = errors.New("stok tidak mencukupi")
+var (
+	ErrTransferInsufficientStock = errors.New("stok tidak mencukupi")
+
+	ErrTransferWarehouseNotFound = errors.New("warehouse tidak ditemukan")
+	ErrTransferWarehouseInactive = errors.New("warehouse tidak aktif")
+	ErrTransferProductNotFound   = errors.New("produk tidak ditemukan")
+	ErrTransferProductInactive   = errors.New("produk tidak aktif")
+	ErrTransferSameWarehouse     = errors.New("warehouse sumber dan tujuan tidak boleh sama")
+)
 
 func (r *StockTransferRepository) Create(
 	ctx context.Context,
 	params CreateStockTransferParams,
 ) (int64, error) {
+	if params.SourceWarehouseID == params.DestinationWarehouseID {
+		return 0, ErrTransferSameWarehouse
+	}
+
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("gagal memulai transaksi: %w", err)
 	}
 
-	defer tx.Rollback(ctx)
+	defer tx.Rollback(context.Background())
 
-	// 1. Insert transaction header.
+	// 1. Sort warehouse IDs to ensure deterministic lock ordering.
+	warehouseIDs := []int64{
+		params.SourceWarehouseID,
+		params.DestinationWarehouseID,
+	}
+
+	sort.Slice(warehouseIDs, func(i, j int) bool {
+		return warehouseIDs[i] < warehouseIDs[j]
+	})
+
+	// 2. Lock and validate both warehouses.
+	for _, warehouseID := range warehouseIDs {
+		var status string
+
+		err = tx.QueryRow(ctx, `
+			SELECT status
+			FROM warehouses
+			WHERE id = $1
+			FOR UPDATE
+		`, warehouseID).Scan(&status)
+
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return 0, ErrTransferWarehouseNotFound
+			}
+
+			return 0, fmt.Errorf(
+				"gagal mengunci warehouse ID %d: %w",
+				warehouseID,
+				err,
+			)
+		}
+
+		if !strings.EqualFold(strings.TrimSpace(status), "active") {
+			return 0, ErrTransferWarehouseInactive
+		}
+	}
+
+	// 3. Sort items to ensure deterministic product lock ordering.
+	items := append([]StockTransferItem(nil), params.Items...)
+
+	sort.Slice(items, func(i, j int) bool {
+		return items[i].ProductID < items[j].ProductID
+	})
+
+	// 4. Lock and validate all products.
+	for _, item := range items {
+		var status string
+
+		err = tx.QueryRow(ctx, `
+			SELECT status
+			FROM products
+			WHERE id = $1
+			FOR UPDATE
+		`, item.ProductID).Scan(&status)
+
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return 0, ErrTransferProductNotFound
+			}
+
+			return 0, fmt.Errorf(
+				"gagal mengunci product ID %d: %w",
+				item.ProductID,
+				err,
+			)
+		}
+
+		if !strings.EqualFold(strings.TrimSpace(status), "active") {
+			return 0, ErrTransferProductInactive
+		}
+	}
+
+	// 5. Insert transaction header.
 	var transactionID int64
 
 	err = tx.QueryRow(ctx, `
@@ -122,64 +208,9 @@ func (r *StockTransferRepository) Create(
 		)
 	}
 
-	// 2. Sort items to ensure deterministic product lock ordering.
-	items := append([]StockTransferItem(nil), params.Items...)
-
-	sort.Slice(items, func(i, j int) bool {
-		return items[i].ProductID < items[j].ProductID
-	})
-
-	// 3. Process each product.
+	// 6. Process each product.
 	for _, item := range items {
-		// 4. Lock product row before changing inventory.
-		var productID int64
-
-		err = tx.QueryRow(ctx, `
-			SELECT id
-			FROM products
-			WHERE id = $1
-			FOR UPDATE
-		`, item.ProductID).Scan(&productID)
-
-		if err != nil {
-			return 0, fmt.Errorf(
-				"gagal mengunci product ID %d: %w",
-				item.ProductID,
-				err,
-			)
-		}
-
-		// 5. Insert transaction item.
-		_, err = tx.Exec(ctx, `
-			INSERT INTO stock_transaction_items (
-				transaction_id,
-				product_id,
-				quantity
-			)
-			VALUES ($1, $2, $3)
-		`,
-			transactionID,
-			item.ProductID,
-			item.Quantity,
-		)
-
-		if err != nil {
-			return 0, fmt.Errorf(
-				"gagal menyimpan transaction item: %w",
-				err,
-			)
-		}
-
-		// 6. Ensure inventory rows exist in both warehouses.
-		warehouseIDs := []int64{
-			params.SourceWarehouseID,
-			params.DestinationWarehouseID,
-		}
-
-		sort.Slice(warehouseIDs, func(i, j int) bool {
-			return warehouseIDs[i] < warehouseIDs[j]
-		})
-
+		// Ensure inventory rows exist in both warehouses.
 		for _, warehouseID := range warehouseIDs {
 			_, err = tx.Exec(ctx, `
 				INSERT INTO inventory_stocks (
@@ -202,7 +233,7 @@ func (r *StockTransferRepository) Create(
 			}
 		}
 
-		// 7. Lock both inventory rows in deterministic order.
+		// Lock both inventory rows in deterministic order.
 		balances := make(map[int64]decimal.Decimal, 2)
 
 		for _, warehouseID := range warehouseIDs {
@@ -231,7 +262,7 @@ func (r *StockTransferRepository) Create(
 
 		sourceBalance := balances[params.SourceWarehouseID]
 
-		// 8. Validate source stock.
+		// Validate source stock.
 		if sourceBalance.LessThan(item.Quantity) {
 			return 0, fmt.Errorf(
 				"%w untuk product ID %d: tersedia %s, dibutuhkan %s",
@@ -242,7 +273,28 @@ func (r *StockTransferRepository) Create(
 			)
 		}
 
-		// 9. Deduct source inventory.
+		// Insert transaction item.
+		_, err = tx.Exec(ctx, `
+			INSERT INTO stock_transaction_items (
+				transaction_id,
+				product_id,
+				quantity
+			)
+			VALUES ($1, $2, $3)
+		`,
+			transactionID,
+			item.ProductID,
+			item.Quantity,
+		)
+
+		if err != nil {
+			return 0, fmt.Errorf(
+				"gagal menyimpan transaction item: %w",
+				err,
+			)
+		}
+
+		// Deduct source inventory.
 		var sourceBalanceAfter decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -266,7 +318,7 @@ func (r *StockTransferRepository) Create(
 			)
 		}
 
-		// 10. Add destination inventory.
+		// Add destination inventory.
 		var destinationBalanceAfter decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -290,7 +342,7 @@ func (r *StockTransferRepository) Create(
 			)
 		}
 
-		// 11. Insert negative movement for source warehouse.
+		// Insert negative movement for source warehouse.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_movements (
 				transaction_id,
@@ -315,7 +367,7 @@ func (r *StockTransferRepository) Create(
 			)
 		}
 
-		// 12. Insert positive movement for destination warehouse.
+		// Insert positive movement for destination warehouse.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_movements (
 				transaction_id,
@@ -341,7 +393,7 @@ func (r *StockTransferRepository) Create(
 		}
 	}
 
-	// 13. Create Stock Transfer notification.
+	// 7. Create Stock Transfer notification.
 	err = r.notificationRepo.CreateForAdminsAndManagers(
 		ctx,
 		tx,
@@ -363,7 +415,7 @@ func (r *StockTransferRepository) Create(
 		)
 	}
 
-	// 14. Commit transaction.
+	// 8. Commit transaction.
 	if err := tx.Commit(ctx); err != nil {
 		return 0, fmt.Errorf(
 			"gagal commit stock transfer: %w",
@@ -389,6 +441,8 @@ func (r *StockTransferRepository) FindAll(
 			ON source.id = st.source_warehouse_id
 		JOIN warehouses destination
 			ON destination.id = st.destination_warehouse_id
+		JOIN users u
+			ON u.id = st.created_by
 		WHERE st.type = 'TRANSFER'
 			AND (
 				st.transaction_number ILIKE '%' || $1 || '%'
@@ -462,7 +516,7 @@ func (r *StockTransferRepository) FindAll(
 	}
 	defer rows.Close()
 
-	var results []StockTransferHistory
+	results := make([]StockTransferHistory, 0)
 
 	for rows.Next() {
 		var item StockTransferHistory

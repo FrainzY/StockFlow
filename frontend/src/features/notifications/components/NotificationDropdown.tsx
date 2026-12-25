@@ -5,7 +5,7 @@ import {
     useMarkNotificationAsRead,
     useNotifications,
     useUnreadNotificationCount,
-} from "../hooks/use-notifications";
+} from "../hooks/useNotifications.ts";
 
 interface NotificationDropdownProps {
     onClose: () => void;

@@ -73,7 +73,7 @@ func (s *AuthService) Login(
 		return nil, ErrInvalidCredentials
 	}
 
-	if user.Status != "active" {
+	if !strings.EqualFold(strings.TrimSpace(user.Status), "active") {
 		return nil, ErrInactiveAccount
 	}
 
@@ -83,7 +83,25 @@ func (s *AuthService) Login(
 	}
 	defer tx.Rollback(ctx)
 
-	response, err := s.createTokenPair(ctx, tx, user)
+	// Lock dan periksa kembali user sebelum membuat token.
+	lockedUser, err := s.userRepository.FindByIDForUpdate(
+		ctx,
+		tx,
+		user.ID,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if lockedUser == nil {
+		return nil, ErrInvalidCredentials
+	}
+
+	if !strings.EqualFold(strings.TrimSpace(lockedUser.Status), "active") {
+		return nil, ErrInactiveAccount
+	}
+
+	response, err := s.createTokenPair(ctx, tx, lockedUser)
 	if err != nil {
 		return nil, err
 	}
@@ -105,12 +123,40 @@ func (s *AuthService) Refresh(
 
 	tokenHash := s.refreshTokenService.Hash(rawRefreshToken)
 
+	// Cari user ID tanpa mengunci refresh token.
+	userID, err := s.refreshTokenRepo.FindUserIDByTokenHash(
+		ctx,
+		tokenHash,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if userID == 0 {
+		return nil, ErrInvalidRefreshToken
+	}
+
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
 
+	// Lock user terlebih dahulu agar konsisten dengan ResetPassword.
+	user, err := s.userRepository.FindByIDForUpdate(
+		ctx,
+		tx,
+		userID,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if user == nil {
+		return nil, ErrInvalidRefreshToken
+	}
+
+	// Setelah user terkunci, baru lock dan validasi refresh token.
 	oldToken, err := s.refreshTokenRepo.FindValidForUpdate(
 		ctx,
 		tx,
@@ -120,21 +166,16 @@ func (s *AuthService) Refresh(
 		return nil, err
 	}
 
-	if oldToken == nil {
+	if oldToken == nil || oldToken.UserID != user.ID {
 		return nil, ErrInvalidRefreshToken
 	}
 
-	user, err := s.userRepository.FindByID(ctx, oldToken.UserID)
-	if err != nil {
-		return nil, err
-	}
-
-	if user == nil {
-		return nil, ErrInvalidRefreshToken
-	}
-
-	if user.Status != "active" {
-		if err := s.refreshTokenRepo.Revoke(ctx, tx, oldToken.ID); err != nil {
+	if !strings.EqualFold(strings.TrimSpace(user.Status), "active") {
+		if err := s.refreshTokenRepo.Revoke(
+			ctx,
+			tx,
+			oldToken.ID,
+		); err != nil {
 			return nil, err
 		}
 
@@ -145,12 +186,18 @@ func (s *AuthService) Refresh(
 		return nil, ErrInactiveAccount
 	}
 
+	// Buat pasangan token baru.
 	response, err := s.createTokenPair(ctx, tx, user)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := s.refreshTokenRepo.Revoke(ctx, tx, oldToken.ID); err != nil {
+	// Cabut refresh token lama.
+	if err := s.refreshTokenRepo.Revoke(
+		ctx,
+		tx,
+		oldToken.ID,
+	); err != nil {
 		return nil, err
 	}
 
@@ -250,7 +297,7 @@ func (s *AuthService) GetMe(
 		return nil, ErrUserNotFound
 	}
 
-	if user.Status != "active" {
+	if !strings.EqualFold(user.Status, "active") {
 		return nil, ErrInactiveAccount
 	}
 

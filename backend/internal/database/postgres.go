@@ -8,8 +8,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"stockflow/backend/internal/config"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func NewPostgresPool(cfg *config.Config) (*pgxpool.Pool, error) {
@@ -21,7 +22,7 @@ func NewPostgresPool(cfg *config.Config) (*pgxpool.Pool, error) {
 	}
 
 	query := url.Values{}
-	query.Set("sslmode", "disable")
+	query.Set("sslmode", cfg.PostgresSSLMode)
 	connectionURL.RawQuery = query.Encode()
 
 	poolConfig, err := pgxpool.ParseConfig(connectionURL.String())
@@ -33,6 +34,7 @@ func NewPostgresPool(cfg *config.Config) (*pgxpool.Pool, error) {
 	poolConfig.MinConns = 2
 	poolConfig.MaxConnLifetime = time.Hour
 	poolConfig.MaxConnIdleTime = 30 * time.Minute
+	poolConfig.ConnConfig.ConnectTimeout = 5 * time.Second
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

@@ -7,10 +7,7 @@ import {
 
 import type { StockAdjustmentParams } from "../types/stock-adjustment.types";
 
-// ============================================
 // GET STOCK ADJUSTMENT HISTORY
-// ============================================
-
 export const useStockAdjustments = ({
     page,
     limit,
@@ -28,10 +25,7 @@ export const useStockAdjustments = ({
     });
 };
 
-// ============================================
 // GET STOCK ADJUSTMENT DETAIL
-// ============================================
-
 export const useStockAdjustmentDetail = (id: number) => {
     return useQuery({
         queryKey: ["stock-adjustment-detail", id],

@@ -5,14 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/shopspring/decimal"
 )
-
-var ErrAdjustmentInsufficientStock = errors.New("stok tidak mencukupi")
 
 type StockAdjustmentItem struct {
 	ProductID      int64
@@ -74,7 +73,14 @@ type StockAdjustmentRepository struct {
 	notificationRepo *NotificationRepository
 }
 
-var ErrAdjustmentNoChanges = errors.New("tidak ada perubahan stok pada adjustment")
+var (
+	ErrAdjustmentNoChanges = errors.New("tidak ada perubahan stok pada adjustment")
+
+	ErrAdjustmentWarehouseNotFound = errors.New("warehouse tidak ditemukan")
+	ErrAdjustmentWarehouseInactive = errors.New("warehouse tidak aktif")
+	ErrAdjustmentProductNotFound   = errors.New("produk tidak ditemukan")
+	ErrAdjustmentProductInactive   = errors.New("produk tidak aktif")
+)
 
 func NewStockAdjustmentRepository(
 	db *pgxpool.Pool,
@@ -95,9 +101,84 @@ func (r *StockAdjustmentRepository) Create(
 		return 0, fmt.Errorf("gagal memulai transaksi: %w", err)
 	}
 
-	defer tx.Rollback(ctx)
+	defer tx.Rollback(context.Background())
 
-	// 1. Insert transaction header.
+	// 1. Lock and validate warehouse.
+	var warehouseStatus string
+
+	err = tx.QueryRow(ctx, `
+		SELECT status
+		FROM warehouses
+		WHERE id = $1
+		FOR UPDATE
+	`, params.WarehouseID).Scan(&warehouseStatus)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, ErrAdjustmentWarehouseNotFound
+		}
+
+		return 0, fmt.Errorf("gagal mengunci warehouse: %w", err)
+	}
+
+	if !strings.EqualFold(strings.TrimSpace(warehouseStatus), "active") {
+		return 0, ErrAdjustmentWarehouseInactive
+	}
+
+	// 2. Sort items for deterministic product lock ordering.
+	items := append([]StockAdjustmentItem(nil), params.Items...)
+
+	sort.Slice(items, func(i, j int) bool {
+		return items[i].ProductID < items[j].ProductID
+	})
+
+	// 3. Lock and validate all products.
+	type lockedProduct struct {
+		minStock decimal.Decimal
+		name     string
+		sku      string
+	}
+
+	products := make(map[int64]lockedProduct, len(items))
+
+	for _, item := range items {
+		var (
+			product lockedProduct
+			status  string
+		)
+
+		err = tx.QueryRow(ctx, `
+			SELECT min_stock, name, sku, status
+			FROM products
+			WHERE id = $1
+			FOR UPDATE
+		`, item.ProductID).Scan(
+			&product.minStock,
+			&product.name,
+			&product.sku,
+			&status,
+		)
+
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return 0, ErrAdjustmentProductNotFound
+			}
+
+			return 0, fmt.Errorf(
+				"gagal mengunci product ID %d: %w",
+				item.ProductID,
+				err,
+			)
+		}
+
+		if !strings.EqualFold(strings.TrimSpace(status), "active") {
+			return 0, ErrAdjustmentProductInactive
+		}
+
+		products[item.ProductID] = product
+	}
+
+	// 4. Insert transaction header.
 	var transactionID int64
 
 	err = tx.QueryRow(ctx, `
@@ -127,44 +208,13 @@ func (r *StockAdjustmentRepository) Create(
 		)
 	}
 
-	// 2. Sort items to ensure deterministic lock ordering.
-	items := append([]StockAdjustmentItem(nil), params.Items...)
-
-	sort.Slice(items, func(i, j int) bool {
-		return items[i].ProductID < items[j].ProductID
-	})
-
 	changedItems := 0
 
-	// 3. Process each item.
+	// 5. Process each item.
 	for _, item := range items {
-		// 4. Lock product row and get minimum stock.
-		var (
-			minStock    decimal.Decimal
-			productName string
-			productSKU  string
-		)
+		product := products[item.ProductID]
 
-		err = tx.QueryRow(ctx, `
-			SELECT min_stock, name, sku
-			FROM products
-			WHERE id = $1
-			FOR UPDATE
-		`, item.ProductID).Scan(
-			&minStock,
-			&productName,
-			&productSKU,
-		)
-
-		if err != nil {
-			return 0, fmt.Errorf(
-				"gagal mengunci product ID %d: %w",
-				item.ProductID,
-				err,
-			)
-		}
-
-		// 5. Get total stock across active warehouses before adjustment.
+		// Get total stock across active warehouses before adjustment.
 		var totalStockBefore decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -172,7 +222,7 @@ func (r *StockAdjustmentRepository) Create(
 			FROM inventory_stocks i
 			JOIN warehouses w ON w.id = i.warehouse_id
 			WHERE i.product_id = $1
-				AND w.status = 'active'
+				AND LOWER(BTRIM(w.status)) = 'active'
 		`, item.ProductID).Scan(&totalStockBefore)
 
 		if err != nil {
@@ -182,7 +232,7 @@ func (r *StockAdjustmentRepository) Create(
 			)
 		}
 
-		// 6. Ensure inventory row exists.
+		// Ensure inventory row exists.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO inventory_stocks (
 				product_id,
@@ -204,7 +254,7 @@ func (r *StockAdjustmentRepository) Create(
 			)
 		}
 
-		// 7. Lock and get current balance.
+		// Lock and get current balance.
 		var currentBalance decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -225,7 +275,7 @@ func (r *StockAdjustmentRepository) Create(
 			)
 		}
 
-		// 8. Calculate adjustment difference.
+		// Calculate adjustment difference.
 		difference := item.ActualQuantity.Sub(currentBalance)
 
 		if difference.IsZero() {
@@ -234,7 +284,7 @@ func (r *StockAdjustmentRepository) Create(
 
 		changedItems++
 
-		// 9. Insert transaction item.
+		// Insert transaction item.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_transaction_items (
 				transaction_id,
@@ -255,7 +305,7 @@ func (r *StockAdjustmentRepository) Create(
 			)
 		}
 
-		// 10. Update inventory balance.
+		// Update inventory balance.
 		var balanceAfter decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -279,7 +329,7 @@ func (r *StockAdjustmentRepository) Create(
 			)
 		}
 
-		// 11. Insert stock movement.
+		// Insert stock movement.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO stock_movements (
 				transaction_id,
@@ -304,7 +354,7 @@ func (r *StockAdjustmentRepository) Create(
 			)
 		}
 
-		// 12. Get total stock across active warehouses after adjustment.
+		// Get total stock across active warehouses after adjustment.
 		var totalStockAfter decimal.Decimal
 
 		err = tx.QueryRow(ctx, `
@@ -312,7 +362,7 @@ func (r *StockAdjustmentRepository) Create(
 			FROM inventory_stocks i
 			JOIN warehouses w ON w.id = i.warehouse_id
 			WHERE i.product_id = $1
-				AND w.status = 'active'
+				AND LOWER(BTRIM(w.status)) = 'active'
 		`, item.ProductID).Scan(&totalStockAfter)
 
 		if err != nil {
@@ -322,16 +372,16 @@ func (r *StockAdjustmentRepository) Create(
 			)
 		}
 
-		// 13. Create low stock notification when crossing the threshold.
-		if totalStockBefore.GreaterThanOrEqual(minStock) &&
-			totalStockAfter.LessThan(minStock) {
+		// Create low stock notification when crossing the threshold.
+		if totalStockBefore.GreaterThanOrEqual(product.minStock) &&
+			totalStockAfter.LessThan(product.minStock) {
 
 			message := fmt.Sprintf(
 				"Stok produk %s (%s) sekarang %s, berada di bawah batas minimum %s.",
-				productName,
-				productSKU,
+				product.name,
+				product.sku,
 				totalStockAfter.StringFixed(2),
-				minStock.StringFixed(2),
+				product.minStock.StringFixed(2),
 			)
 
 			err = r.notificationRepo.CreateForAdminsAndManagers(
@@ -354,12 +404,12 @@ func (r *StockAdjustmentRepository) Create(
 		}
 	}
 
-	// 14. Ensure at least one item was changed.
+	// 6. Ensure at least one item was changed.
 	if changedItems == 0 {
 		return 0, ErrAdjustmentNoChanges
 	}
 
-	// 15. Create Stock Adjustment notification.
+	// 7. Create Stock Adjustment notification.
 	err = r.notificationRepo.CreateForAdminsAndManagers(
 		ctx,
 		tx,
@@ -381,7 +431,7 @@ func (r *StockAdjustmentRepository) Create(
 		)
 	}
 
-	// 16. Commit transaction.
+	// 8. Commit transaction.
 	if err := tx.Commit(ctx); err != nil {
 		return 0, fmt.Errorf(
 			"gagal commit stock adjustment: %w",
@@ -402,18 +452,15 @@ func (r *StockAdjustmentRepository) FindAll(
 	err := r.db.QueryRow(ctx, `
 		SELECT COUNT(*)
 		FROM stock_transactions st
+		JOIN warehouses w
+			ON w.id = st.source_warehouse_id
+		JOIN users u
+			ON u.id = st.created_by
 		WHERE st.type = 'ADJUSTMENT'
 			AND (
 				st.transaction_number ILIKE '%' || $1 || '%'
-				OR EXISTS (
-					SELECT 1
-					FROM warehouses w
-					WHERE w.id = st.source_warehouse_id
-						AND (
-							w.code ILIKE '%' || $1 || '%'
-							OR w.name ILIKE '%' || $1 || '%'
-						)
-				)
+				OR w.code ILIKE '%' || $1 || '%'
+				OR w.name ILIKE '%' || $1 || '%'
 			)
 	`, search).Scan(&total)
 
@@ -475,7 +522,7 @@ func (r *StockAdjustmentRepository) FindAll(
 	}
 	defer rows.Close()
 
-	var results []StockAdjustmentHistory
+	results := make([]StockAdjustmentHistory, 0)
 
 	for rows.Next() {
 		var item StockAdjustmentHistory

@@ -37,10 +37,7 @@ const StockTransferFormModal = ({
 
     const { showToast } = useToast();
 
-    // ============================================
     // FETCH DATA
-    // ============================================
-
     const {
         data: productData,
         isLoading: isLoadingProducts,
@@ -81,10 +78,7 @@ const StockTransferFormModal = ({
         isWarehousesError ||
         (Boolean(sourceWarehouseId) && isInventoryError);
 
-    // ============================================
     // FILTER DATA
-    // ============================================
-
     const products = (productData?.products ?? []).filter(
         (product) => product.status.toLowerCase() === "active",
     );
@@ -105,10 +99,7 @@ const StockTransferFormModal = ({
         return inventory && Number(inventory.quantity) > 0;
     });
 
-    // ============================================
     // GET AVAILABLE STOCK
-    // ============================================
-
     const getAvailableStock = (productId: number) => {
         const inventory = inventories.find(
             (item) => item.product_id === productId,
@@ -117,10 +108,7 @@ const StockTransferFormModal = ({
         return inventory ? Number(inventory.quantity) : 0;
     };
 
-    // ============================================
     // WAREHOUSE HANDLERS
-    // ============================================
-
     const handleSourceWarehouseChange = (value: string) => {
         setSourceWarehouseId(value);
 
@@ -142,10 +130,7 @@ const StockTransferFormModal = ({
         setDestinationWarehouseId(value);
     };
 
-    // ============================================
     // ITEM HANDLERS
-    // ============================================
-
     const handleAddItem = () => {
         if (
             isPending ||
@@ -196,10 +181,7 @@ const StockTransferFormModal = ({
         );
     };
 
-    // ============================================
     // SUBMIT HANDLER
-    // ============================================
-
     const handleSubmit = () => {
         if (isPending) return;
 
@@ -371,10 +353,6 @@ const StockTransferFormModal = ({
             },
         );
     };
-
-    // ============================================
-    // RENDER
-    // ============================================
 
     return (
         <div

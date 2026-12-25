@@ -2,14 +2,15 @@ package handler
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/gin-gonic/gin"
+
 	"stockflow/backend/internal/repository"
 	"stockflow/backend/internal/service"
-
-	"github.com/gin-gonic/gin"
 )
 
 type UserHandler struct {
@@ -70,20 +71,51 @@ func toUserResponse(user repository.User) userResponse {
 // GET /users
 func (h *UserHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
-	if err != nil || page <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Parameter page tidak valid",
-		})
+	if err != nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter page tidak valid",
+		)
 		return
 	}
 
 	limit, err := strconv.Atoi(c.DefaultQuery("limit", "10"))
-	if err != nil || limit <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Parameter limit tidak valid",
-		})
+	if err != nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter limit tidak valid",
+		)
+		return
+	}
+
+	maxInt := int(^uint(0) >> 1)
+
+	if page <= 0 || limit <= 0 {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter pagination tidak valid",
+		)
+		return
+	}
+
+	if limit > 100 {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Limit maksimal adalah 100",
+		)
+		return
+	}
+
+	if page-1 > maxInt/limit {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Parameter page terlalu besar",
+		)
 		return
 	}
 
@@ -106,26 +138,19 @@ func (h *UserHandler) GetAll(c *gin.Context) {
 		data = append(data, toUserResponse(user))
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status": "success",
-		"data":   data,
-		"meta": gin.H{
-			"page":  page,
-			"limit": limit,
-			"total": total,
-		},
-	})
+	respondPaginated(c, data, page, limit, total)
 }
 
 // POST /users
 func (h *UserHandler) Create(c *gin.Context) {
 	var req createUserRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindAuthJSON(c, &req); err != nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Format request tidak valid",
+		)
 		return
 	}
 
@@ -144,31 +169,34 @@ func (h *UserHandler) Create(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
-		"status":  "success",
-		"message": "User berhasil dibuat",
-		"data":    toUserResponse(*user),
-	})
+	respondSuccess(
+		c,
+		http.StatusCreated,
+		"User berhasil dibuat",
+		toUserResponse(*user),
+	)
 }
 
 // PUT /users/:id
 func (h *UserHandler) Update(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID user tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"ID user tidak valid",
+		)
 		return
 	}
 
 	var req updateUserRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &req); err != nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Format request tidak valid",
+		)
 		return
 	}
 
@@ -186,40 +214,44 @@ func (h *UserHandler) Update(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "User berhasil diperbarui",
-		"data":    toUserResponse(*user),
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"User berhasil diperbarui",
+		toUserResponse(*user),
+	)
 }
 
 // PATCH /users/:id/status
 func (h *UserHandler) UpdateStatus(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "ID user tidak valid",
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"ID user tidak valid",
+		)
 		return
 	}
 
 	var req updateUserStatusRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": "Format request tidak valid",
-		})
+	if err := bindJSON(c, &req); err != nil {
+		respondError(
+			c,
+			http.StatusBadRequest,
+			"Format request tidak valid",
+		)
 		return
 	}
 
 	currentUserID, exists := getCurrentUserID(c)
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"status":  "error",
-			"message": "Identitas user tidak ditemukan",
-		})
+		respondError(
+			c,
+			http.StatusUnauthorized,
+			"Identitas user tidak ditemukan",
+		)
 		return
 	}
 
@@ -234,10 +266,12 @@ func (h *UserHandler) UpdateStatus(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "Status user berhasil diperbarui",
-	})
+	respondSuccess(
+		c,
+		http.StatusOK,
+		"Status user berhasil diperbarui",
+		nil,
+	)
 }
 
 // Mengambil user ID dari context JWT middleware.
@@ -261,34 +295,47 @@ func getCurrentUserID(c *gin.Context) (int64, bool) {
 func (h *UserHandler) handleError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, service.ErrUserNotFound):
-		c.JSON(http.StatusNotFound, gin.H{
-			"status":  "error",
-			"message": err.Error(),
-		})
+		respondError(
+			c,
+			http.StatusNotFound,
+			err.Error(),
+		)
 
-	case errors.Is(err, service.ErrEmailAlreadyExists),
-		errors.Is(err, service.ErrLastActiveAdmin):
-		c.JSON(http.StatusConflict, gin.H{
-			"status":  "error",
-			"message": err.Error(),
-		})
+	case errors.Is(err, service.ErrEmailAlreadyExists):
+		respondError(
+			c,
+			http.StatusConflict,
+			"Email sudah digunakan",
+		)
+
+	case errors.Is(err, service.ErrLastActiveAdmin):
+		respondError(
+			c,
+			http.StatusConflict,
+			"Tidak dapat mengubah admin aktif terakhir",
+		)
 
 	case errors.Is(err, service.ErrCannotDeactivateSelf):
-		c.JSON(http.StatusForbidden, gin.H{
-			"status":  "error",
-			"message": err.Error(),
-		})
+		respondError(
+			c,
+			http.StatusForbidden,
+			err.Error(),
+		)
 
 	case errors.Is(err, service.ErrInvalidUserInput):
-		c.JSON(http.StatusBadRequest, gin.H{
-			"status":  "error",
-			"message": err.Error(),
-		})
+		respondError(
+			c,
+			http.StatusBadRequest,
+			err.Error(),
+		)
 
 	default:
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"status":  "error",
-			"message": "Terjadi kesalahan pada server",
-		})
+		log.Printf("ERROR UserHandler: %+v", err)
+
+		respondError(
+			c,
+			http.StatusInternalServerError,
+			"Terjadi kesalahan pada server",
+		)
 	}
 }
