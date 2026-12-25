@@ -27,19 +27,17 @@ const StockOutDetailModal = ({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4">
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="stock-out-detail-title"
                 aria-describedby="stock-out-detail-description"
-                className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+                className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
             >
-
                 {/* HEADER */}
-                <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-6 py-4">
-                    <div>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 py-4 sm:px-6">
+                    <div className="min-w-0">
                         <h2
                             id="stock-out-detail-title"
                             className="text-lg font-semibold text-gray-800"
@@ -59,15 +57,14 @@ const StockOutDetailModal = ({
                         type="button"
                         onClick={onClose}
                         aria-label="Tutup detail Stock Out"
-                        className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
+                        className="shrink-0 rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
                     >
                         <X size={20} aria-hidden="true" />
                     </button>
                 </div>
 
                 {/* CONTENT */}
-                <div className="min-h-0 flex-1 overflow-y-auto p-6">
-
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
                     {isLoading ? (
                         <p className="py-8 text-center text-sm text-gray-500">
                             Memuat detail transaksi...
@@ -82,7 +79,6 @@ const StockOutDetailModal = ({
                         </p>
                     ) : (
                         <div className="space-y-6">
-
                             {/* TRANSACTION INFORMATION */}
                             <div>
                                 <h3 className="mb-4 text-sm font-semibold text-gray-800">
@@ -90,13 +86,12 @@ const StockOutDetailModal = ({
                                 </h3>
 
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-xs text-gray-500">
                                             Nomor Transaksi
                                         </p>
 
-                                        <p className="mt-1 text-sm font-medium text-gray-800">
+                                        <p className="mt-1 break-all text-sm font-medium text-gray-800">
                                             {detail.transaction_number}
                                         </p>
                                     </div>
@@ -117,12 +112,12 @@ const StockOutDetailModal = ({
                                         </span>
                                     </div>
 
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-xs text-gray-500">
                                             Gudang Sumber
                                         </p>
 
-                                        <p className="mt-1 text-sm text-gray-800">
+                                        <p className="mt-1 break-words text-sm text-gray-800">
                                             {detail.warehouse_name}
                                         </p>
 
@@ -131,17 +126,17 @@ const StockOutDetailModal = ({
                                         </p>
                                     </div>
 
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-xs text-gray-500">
                                             Dibuat Oleh
                                         </p>
 
-                                        <p className="mt-1 text-sm text-gray-800">
+                                        <p className="mt-1 break-words text-sm text-gray-800">
                                             {detail.created_by_name}
                                         </p>
                                     </div>
 
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-xs text-gray-500">
                                             Tanggal Transaksi
                                         </p>
@@ -151,24 +146,24 @@ const StockOutDetailModal = ({
                                         </p>
                                     </div>
 
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-xs text-gray-500">
                                             Alasan
                                         </p>
 
-                                        <p className="mt-1 text-sm text-gray-800">
+                                        <p className="mt-1 break-words text-sm text-gray-800">
                                             {detail.reason || "-"}
                                         </p>
                                     </div>
-
                                 </div>
 
-                                <div className="mt-4">
+                                {/* NOTES */}
+                                <div className="mt-4 min-w-0">
                                     <p className="text-xs text-gray-500">
                                         Catatan
                                     </p>
 
-                                    <p className="mt-1 whitespace-pre-wrap text-sm text-gray-800">
+                                    <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
                                         {detail.notes || "-"}
                                     </p>
                                 </div>
@@ -181,19 +176,18 @@ const StockOutDetailModal = ({
                                 </h3>
 
                                 <div className="overflow-x-auto rounded-lg border border-gray-200">
-                                    <table className="w-full text-left text-sm">
-
+                                    <table className="w-full min-w-[500px] text-left text-sm">
                                         <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                                             <tr>
-                                                <th className="px-4 py-3">
+                                                <th className="px-3 py-3 sm:px-4">
                                                     Produk
                                                 </th>
 
-                                                <th className="px-4 py-3">
+                                                <th className="px-3 py-3 sm:px-4">
                                                     SKU
                                                 </th>
 
-                                                <th className="px-4 py-3 text-right">
+                                                <th className="px-3 py-3 text-right sm:px-4">
                                                     Quantity Keluar
                                                 </th>
                                             </tr>
@@ -202,17 +196,15 @@ const StockOutDetailModal = ({
                                         <tbody className="divide-y divide-gray-100">
                                             {detail.items.map((item) => (
                                                 <tr key={item.id}>
-                                                    <td className="px-4 py-3">
-                                                        <p className="font-medium text-gray-800">
-                                                            {item.product_name}
-                                                        </p>
+                                                    <td className="px-3 py-3 font-medium text-gray-800 sm:px-4">
+                                                        {item.product_name}
                                                     </td>
 
-                                                    <td className="px-4 py-3 text-gray-600">
+                                                    <td className="whitespace-nowrap px-3 py-3 text-gray-600 sm:px-4">
                                                         {item.sku}
                                                     </td>
 
-                                                    <td className="px-4 py-3 text-right font-medium text-gray-800">
+                                                    <td className="whitespace-nowrap px-3 py-3 text-right font-medium text-gray-800 sm:px-4">
                                                         {Number(item.quantity).toLocaleString(
                                                             "id-ID",
                                                             {
@@ -235,27 +227,23 @@ const StockOutDetailModal = ({
                                                 </tr>
                                             )}
                                         </tbody>
-
                                     </table>
                                 </div>
                             </div>
-
                         </div>
                     )}
-
                 </div>
 
                 {/* FOOTER */}
-                <div className="flex shrink-0 justify-end border-t border-gray-200 px-6 py-4">
+                <div className="flex shrink-0 justify-end border-t border-gray-200 px-4 py-4 sm:px-6">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-200"
+                        className="w-full rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-200 sm:w-auto"
                     >
                         Tutup
                     </button>
                 </div>
-
             </div>
         </div>
     );

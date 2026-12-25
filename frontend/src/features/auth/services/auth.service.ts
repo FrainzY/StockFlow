@@ -4,6 +4,8 @@ import type {
     AuthApiResponse,
     LoginRequest,
     LoginResponse,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
 } from "../types/auth.types";
 
 export const login = async (
@@ -34,4 +36,16 @@ export const logout = async (token: string): Promise<void> => {
     await api.post("/auth/logout", {
         refresh_token: token,
     });
+};
+
+export const forgotPassword = async (
+    payload: ForgotPasswordRequest,
+): Promise<void> => {
+    await api.post("/auth/forgot-password", payload);
+};
+
+export const resetPassword = async (
+    payload: ResetPasswordRequest,
+): Promise<void> => {
+    await api.post("/auth/reset-password", payload);
 };

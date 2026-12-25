@@ -10,12 +10,17 @@ import (
 )
 
 type AuthHandler struct {
-	authService *service.AuthService
+	authService          *service.AuthService
+	passwordResetService *service.PasswordResetService
 }
 
-func NewAuthHandler(authService *service.AuthService) *AuthHandler {
+func NewAuthHandler(
+	authService *service.AuthService,
+	passwordResetService *service.PasswordResetService,
+) *AuthHandler {
 	return &AuthHandler{
-		authService: authService,
+		authService:          authService,
+		passwordResetService: passwordResetService,
 	}
 }
 
@@ -26,6 +31,15 @@ type loginRequest struct {
 
 type refreshRequest struct {
 	RefreshToken string `json:"refresh_token" binding:"required"`
+}
+
+type forgotPasswordRequest struct {
+	Email string `json:"email" binding:"required,email"`
+}
+
+type resetPasswordRequest struct {
+	Token       string `json:"token" binding:"required"`
+	NewPassword string `json:"new_password" binding:"required"`
 }
 
 func (h *AuthHandler) Login(c *gin.Context) {
@@ -107,6 +121,83 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "success",
 		"message": "Logout berhasil",
+	})
+}
+
+func (h *AuthHandler) ForgotPassword(c *gin.Context) {
+	var request forgotPasswordRequest
+
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"status":  "error",
+			"message": "Format email tidak valid",
+		})
+		return
+	}
+
+	err := h.passwordResetService.ForgotPassword(
+		c.Request.Context(),
+		request.Email,
+	)
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"status":  "error",
+			"message": "Terjadi kesalahan pada server",
+		})
+		return
+	}
+
+	// Pesan dibuat sama, baik email terdaftar maupun tidak.
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "Jika email terdaftar, instruksi reset password akan dikirim.",
+	})
+}
+
+func (h *AuthHandler) ResetPassword(c *gin.Context) {
+	var request resetPasswordRequest
+
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"status":  "error",
+			"message": "Token dan password baru wajib diisi",
+		})
+		return
+	}
+
+	err := h.passwordResetService.ResetPassword(
+		c.Request.Context(),
+		request.Token,
+		request.NewPassword,
+	)
+
+	if err != nil {
+		switch {
+		case errors.Is(err, service.ErrInvalidPasswordResetToken):
+			c.JSON(http.StatusBadRequest, gin.H{
+				"status":  "error",
+				"message": "Token reset password tidak valid atau kedaluwarsa",
+			})
+
+		case errors.Is(err, service.ErrInvalidNewPassword):
+			c.JSON(http.StatusBadRequest, gin.H{
+				"status":  "error",
+				"message": "Password baru harus terdiri dari 8 sampai 72 byte",
+			})
+
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"status":  "error",
+				"message": "Terjadi kesalahan pada server",
+			})
+		}
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "Password berhasil direset. Silakan login kembali.",
 	})
 }
 

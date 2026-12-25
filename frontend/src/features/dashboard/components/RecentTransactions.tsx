@@ -17,7 +17,7 @@ const RecentTransactions = () => {
 
     if (isPending) {
         return (
-            <div className="rounded-xl border border-slate-200 bg-white p-6">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
                 <p className="text-sm text-slate-500">
                     Memuat riwayat transaksi...
                 </p>
@@ -95,7 +95,7 @@ const RecentTransactions = () => {
     return (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             {/* Header */}
-            <div className="border-b border-slate-200 p-5">
+            <div className="border-b border-slate-200 p-4 sm:p-5">
                 <h2 className="font-semibold text-slate-900">
                     Recent Transactions
                 </h2>
@@ -105,32 +105,32 @@ const RecentTransactions = () => {
                 </p>
             </div>
 
-            {/* Table */}
+            {/* Responsive Table */}
             <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="w-full min-w-[850px] text-left text-sm">
                     <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                         <tr>
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 Transaction
                             </th>
 
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 Type
                             </th>
 
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 Warehouse
                             </th>
 
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 Created By
                             </th>
 
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 Date
                             </th>
 
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 Status
                             </th>
                         </tr>
@@ -141,7 +141,7 @@ const RecentTransactions = () => {
                             <tr>
                                 <td
                                     colSpan={6}
-                                    className="px-5 py-8 text-center text-slate-500"
+                                    className="px-3 py-8 text-center text-slate-500 sm:px-5"
                                 >
                                     Belum ada riwayat transaksi.
                                 </td>
@@ -168,7 +168,7 @@ const RecentTransactions = () => {
                                         key={transaction.id}
                                         className="transition hover:bg-slate-50"
                                     >
-                                        <td className="px-5 py-4">
+                                        <td className="px-3 py-4 sm:px-5">
                                             <p className="font-medium text-slate-800">
                                                 {transaction.transaction_number}
                                             </p>
@@ -178,7 +178,7 @@ const RecentTransactions = () => {
                                             </p>
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="whitespace-nowrap px-3 py-4 sm:px-5">
                                             <span
                                                 className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${transactionType.background} ${transactionType.color}`}
                                             >
@@ -191,19 +191,19 @@ const RecentTransactions = () => {
                                             </span>
                                         </td>
 
-                                        <td className="px-5 py-4 text-slate-600">
+                                        <td className="px-3 py-4 text-slate-600 sm:px-5">
                                             {warehouse || "-"}
                                         </td>
 
-                                        <td className="px-5 py-4 text-slate-600">
+                                        <td className="whitespace-nowrap px-3 py-4 text-slate-600 sm:px-5">
                                             {transaction.created_by || "-"}
                                         </td>
 
-                                        <td className="whitespace-nowrap px-5 py-4 text-slate-600">
+                                        <td className="whitespace-nowrap px-3 py-4 text-slate-600 sm:px-5">
                                             {formatDate(transaction.created_at)}
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="whitespace-nowrap px-3 py-4 sm:px-5">
                                             <span
                                                 className={`rounded-full px-3 py-1 text-xs font-semibold ${
                                                     isPosted

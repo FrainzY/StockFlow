@@ -31,16 +31,16 @@ const InventoryDetailModal = ({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="inventory-modal-title"
         >
-            <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
+            <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]">
 
                 {/* Modal Header */}
-                <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-6 py-4">
-                    <div>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+                    <div className="min-w-0">
                         <h2
                             id="inventory-modal-title"
                             className="text-lg font-semibold text-slate-800"
@@ -56,7 +56,7 @@ const InventoryDetailModal = ({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                        className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
                         aria-label="Tutup modal"
                     >
                         <X size={20} aria-hidden="true" />
@@ -64,7 +64,7 @@ const InventoryDetailModal = ({
                 </div>
 
                 {/* Modal Body */}
-                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
                     {isLoading ? (
                         <div className="py-10 text-center text-sm text-slate-500">
                             Memuat detail inventory...
@@ -98,12 +98,12 @@ const InventoryDetailModal = ({
                                     Informasi Produk
                                 </p>
 
-                                <h3 className="mt-2 font-semibold text-slate-800">
+                                <h3 className="mt-2 break-words font-semibold text-slate-800">
                                     {firstInventory.product_name}
                                 </h3>
 
-                                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
-                                    <span>
+                                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-500">
+                                    <span className="break-all">
                                         SKU: {firstInventory.product_sku}
                                     </span>
 
@@ -145,11 +145,11 @@ const InventoryDetailModal = ({
                                         return (
                                             <div
                                                 key={inventory.id}
-                                                className="rounded-lg border border-slate-200 p-4"
+                                                className="rounded-lg border border-slate-200 p-3 sm:p-4"
                                             >
                                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                                    <div>
-                                                        <p className="font-medium text-slate-800">
+                                                    <div className="min-w-0">
+                                                        <p className="break-words font-medium text-slate-800">
                                                             {inventory.warehouse_name}
                                                         </p>
 
@@ -158,7 +158,7 @@ const InventoryDetailModal = ({
                                                         </p>
                                                     </div>
 
-                                                    <div className="sm:text-right">
+                                                    <div className="sm:shrink-0 sm:text-right">
                                                         <p className="text-lg font-semibold text-slate-800">
                                                             {Number(inventory.quantity).toLocaleString("id-ID")}{" "}
                                                             {inventory.unit_symbol}
@@ -195,11 +195,11 @@ const InventoryDetailModal = ({
                 </div>
 
                 {/* Modal Footer */}
-                <div className="flex shrink-0 justify-end border-t border-slate-200 px-6 py-4">
+                <div className="flex shrink-0 justify-end border-t border-slate-200 px-4 py-4 sm:px-6">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 sm:w-auto"
                     >
                         Tutup
                     </button>

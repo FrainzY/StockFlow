@@ -50,7 +50,23 @@ func main() {
 		jwtService,
 		refreshTokenService,
 	)
-	authHandler := handler.NewAuthHandler(authService)
+	passwordResetTokenRepository := repository.NewPasswordResetTokenRepository(db)
+	passwordResetTokenService := service.NewPasswordResetTokenService()
+	emailService := service.NewEmailService(cfg)
+	passwordResetService := service.NewPasswordResetService(
+		db,
+		userRepository,
+		passwordResetTokenRepository,
+		refreshTokenRepository,
+		passwordResetTokenService,
+		emailService,
+		cfg.FrontendURL,
+	)
+
+	authHandler := handler.NewAuthHandler(
+		authService,
+		passwordResetService,
+	)
 
 	userService := service.NewUserService(
 		db,

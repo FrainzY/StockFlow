@@ -10,10 +10,13 @@ import Pagination from "../../../shared/components/Pagination";
 import SearchInput from "../../../shared/components/SearchInput";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 import { useToast } from "../../../shared/hooks/useToast";
+import { useAuth } from "../../auth/context/auth.context";
 
 const UsersPage = () => {
-    const { showToast } = useToast();
+    const { session } = useAuth();
+    const isAdmin = session?.user.role === "admin";
 
+    const { showToast } = useToast();
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [pendingUser, setPendingUser] = useState<User | null>(null);
 
@@ -54,6 +57,8 @@ const UsersPage = () => {
     const totalPages = Math.ceil(total / limit);
 
     const handleToggleStatus = (user: User) => {
+        if (!isAdmin) return;
+
         setPendingUser(user);
         setIsConfirmOpen(true);
     };
@@ -66,7 +71,7 @@ const UsersPage = () => {
     };
 
     const handleConfirmStatusChange = async () => {
-        if (!pendingUser) return;
+        if (!isAdmin || !pendingUser) return;
 
         const isCurrentlyActive = pendingUser.status === "active";
 
@@ -111,11 +116,15 @@ const UsersPage = () => {
     };
 
     const handleOpenCreateModal = () => {
+        if (!isAdmin) return;
+
         setSelectedUser(null);
         setIsModalOpen(true);
     };
 
     const handleOpenEditModal = (user: User) => {
+        if (!isAdmin) return;
+
         setSelectedUser(user);
         setIsModalOpen(true);
     };
@@ -126,19 +135,25 @@ const UsersPage = () => {
     };
 
     const formatDate = (date: string) => {
+        const parsedDate = new Date(date);
+
+        if (Number.isNaN(parsedDate.getTime())) {
+            return "-";
+        }
+
         return new Intl.DateTimeFormat("id-ID", {
             day: "2-digit",
             month: "short",
             year: "numeric",
-        }).format(new Date(date));
+        }).format(parsedDate);
     };
 
     return (
-        <div className="space-y-6 p-6">
+        <div className="space-y-5 sm:space-y-6">
             {/* Page Header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-800">
+                <div className="min-w-0">
+                    <h1 className="text-xl font-bold text-slate-800 sm:text-2xl">
                         User Management
                     </h1>
 
@@ -147,17 +162,20 @@ const UsersPage = () => {
                     </p>
                 </div>
 
-                <button
-                    onClick={handleOpenCreateModal}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-                >
-                    <Plus size={18} />
-                    Tambah User
-                </button>
+                {isAdmin && (
+                    <button
+                        type="button"
+                        onClick={handleOpenCreateModal}
+                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 sm:w-auto"
+                    >
+                        <Plus size={18} />
+                        Tambah User
+                    </button>
+                )}
             </div>
 
             {/* Search */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
                 <SearchInput
                     value={search}
                     onChange={setSearch}
@@ -167,16 +185,36 @@ const UsersPage = () => {
 
             {/* User Table */}
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="border-b border-slate-200 px-4 py-4 sm:px-5">
+                    <h2 className="font-semibold text-slate-800">
+                        Daftar User
+                    </h2>
+                </div>
+
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
+                    <table className="w-full min-w-[850px] text-left text-sm">
                         <thead className="bg-slate-50 text-slate-600">
                             <tr>
-                                <th className="px-6 py-4">No.</th>
-                                <th className="px-6 py-4">User</th>
-                                <th className="px-6 py-4">Role</th>
-                                <th className="px-6 py-4">Status</th>
-                                <th className="px-6 py-4">Created At</th>
-                                <th className="px-6 py-4">Actions</th>
+                                <th className="whitespace-nowrap px-3 py-4 sm:px-5">
+                                    No.
+                                </th>
+                                <th className="px-3 py-4 sm:px-5">
+                                    User
+                                </th>
+                                <th className="px-3 py-4 sm:px-5">
+                                    Role
+                                </th>
+                                <th className="px-3 py-4 sm:px-5">
+                                    Status
+                                </th>
+                                <th className="whitespace-nowrap px-3 py-4 sm:px-5">
+                                    Created At
+                                </th>
+                                {isAdmin && (
+                                    <th className="whitespace-nowrap px-3 py-4 sm:px-5">
+                                        Actions
+                                    </th>
+                                )}
                             </tr>
                         </thead>
 
@@ -184,8 +222,8 @@ const UsersPage = () => {
                             {isLoading ? (
                                 <tr>
                                     <td
-                                        colSpan={6}
-                                        className="px-6 py-10 text-center text-slate-500"
+                                        colSpan={isAdmin ? 6 : 5}
+                                        className="px-4 py-10 text-center text-slate-500 sm:px-6"
                                     >
                                         Loading users...
                                     </td>
@@ -193,15 +231,18 @@ const UsersPage = () => {
                             ) : isError ? (
                                 <tr>
                                     <td
-                                        colSpan={6}
-                                        className="px-6 py-10 text-center text-red-600"
+                                        colSpan={isAdmin ? 6 : 5}
+                                        className="px-4 py-10 text-center text-red-600 sm:px-6"
                                     >
                                         Failed to load users: {error.message}
                                     </td>
                                 </tr>
                             ) : users.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="p-10 text-center">
+                                    <td
+                                        colSpan={isAdmin ? 6 : 5}
+                                        className="p-10 text-center"
+                                    >
                                         <Users
                                             size={36}
                                             className="mx-auto mb-3 text-slate-300"
@@ -218,22 +259,25 @@ const UsersPage = () => {
                                 </tr>
                             ) : (
                                 users.map((user, index) => (
-                                    <tr key={user.id}>
-                                        <td className="px-6 py-4 text-slate-500">
+                                    <tr
+                                        key={user.id}
+                                        className="transition hover:bg-slate-50"
+                                    >
+                                        <td className="whitespace-nowrap px-3 py-4 text-slate-500 sm:px-5">
                                             {(page - 1) * limit + index + 1}
                                         </td>
 
-                                        <td className="px-6 py-4">
-                                            <p className="font-medium text-slate-800">
+                                        <td className="max-w-xs px-3 py-4 sm:px-5">
+                                            <p className="break-words font-medium text-slate-800">
                                                 {user.name}
                                             </p>
 
-                                            <p className="mt-1 text-xs text-slate-500">
+                                            <p className="mt-1 break-all text-xs text-slate-500">
                                                 {user.email}
                                             </p>
                                         </td>
 
-                                        <td className="px-6 py-4">
+                                        <td className="px-3 py-4 sm:px-5">
                                             <span
                                                 className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium capitalize ${
                                                     user.role === "admin"
@@ -247,7 +291,7 @@ const UsersPage = () => {
                                             </span>
                                         </td>
 
-                                        <td className="px-6 py-4">
+                                        <td className="px-3 py-4 sm:px-5">
                                             <span
                                                 className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium capitalize ${
                                                     user.status === "active"
@@ -259,56 +303,52 @@ const UsersPage = () => {
                                             </span>
                                         </td>
 
-                                        <td className="px-6 py-4 text-slate-600">
+                                        <td className="whitespace-nowrap px-3 py-4 text-slate-600 sm:px-5">
                                             {formatDate(user.created_at)}
                                         </td>
 
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleOpenEditModal(user)
-                                                    }
-                                                    title="Edit user"
-                                                    aria-label={`Edit ${user.name}`}
-                                                    className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-                                                >
-                                                    <Pencil size={17} />
-                                                </button>
+                                        {isAdmin && (
+                                            <td className="px-3 py-4 sm:px-5">
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleOpenEditModal(user)}
+                                                        title="Edit user"
+                                                        aria-label={`Edit ${user.name}`}
+                                                        className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50"
+                                                    >
+                                                        <Pencil size={17} />
+                                                    </button>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleToggleStatus(user)
-                                                    }
-                                                    disabled={
-                                                        updateUserStatusMutation.isPending
-                                                    }
-                                                    title={
-                                                        user.status === "active"
-                                                            ? "Deactivate user"
-                                                            : "Activate user"
-                                                    }
-                                                    aria-label={
-                                                        user.status === "active"
-                                                            ? `Deactivate ${user.name}`
-                                                            : `Activate ${user.name}`
-                                                    }
-                                                    className={`rounded-lg p-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-                                                        user.status === "active"
-                                                            ? "text-red-600 hover:bg-red-50"
-                                                            : "text-green-600 hover:bg-green-50"
-                                                    }`}
-                                                >
-                                                    {user.status === "active" ? (
-                                                        <UserX size={18} />
-                                                    ) : (
-                                                        <UserCheck size={18} />
-                                                    )}
-                                                </button>
-                                            </div>
-                                        </td>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleToggleStatus(user)}
+                                                        disabled={updateUserStatusMutation.isPending}
+                                                        title={
+                                                            user.status === "active"
+                                                                ? "Deactivate user"
+                                                                : "Activate user"
+                                                        }
+                                                        aria-label={
+                                                            user.status === "active"
+                                                                ? `Deactivate ${user.name}`
+                                                                : `Activate ${user.name}`
+                                                        }
+                                                        className={`rounded-lg p-2 transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                                                            user.status === "active"
+                                                                ? "text-red-600 hover:bg-red-50"
+                                                                : "text-green-600 hover:bg-green-50"
+                                                        }`}
+                                                    >
+                                                        {user.status === "active" ? (
+                                                            <UserX size={18} />
+                                                        ) : (
+                                                            <UserCheck size={18} />
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))
                             )}
@@ -318,7 +358,7 @@ const UsersPage = () => {
 
                 {/* Pagination */}
                 <div className="border-t border-slate-200">
-                    <div className="px-6 pt-4">
+                    <div className="px-4 pt-4 sm:px-5">
                         <p className="text-sm text-slate-500">
                             Total: {total} users
                         </p>
@@ -333,30 +373,32 @@ const UsersPage = () => {
             </div>
 
             {/* Confirm Status Change */}
-            <ConfirmDialog
-                isOpen={isConfirmOpen}
-                title="Konfirmasi Perubahan Status"
-                message={
-                    pendingUser
-                        ? `Apakah Anda yakin ingin ${
-                            pendingUser.status === "active"
-                                ? "menonaktifkan"
-                                : "mengaktifkan"
-                        } user ${pendingUser.name}?`
-                        : ""
-                }
-                confirmText={
-                    pendingUser?.status === "active"
-                        ? "Ya, Nonaktifkan"
-                        : "Ya, Aktifkan"
-                }
-                isLoading={updateUserStatusMutation.isPending}
-                onConfirm={handleConfirmStatusChange}
-                onCancel={handleCloseConfirm}
-            />
+            {isAdmin && (
+                <ConfirmDialog
+                    isOpen={isConfirmOpen}
+                    title="Konfirmasi Perubahan Status"
+                    message={
+                        pendingUser
+                            ? `Apakah Anda yakin ingin ${
+                                pendingUser.status === "active"
+                                    ? "menonaktifkan"
+                                    : "mengaktifkan"
+                            } user ${pendingUser.name}?`
+                            : ""
+                    }
+                    confirmText={
+                        pendingUser?.status === "active"
+                            ? "Ya, Nonaktifkan"
+                            : "Ya, Aktifkan"
+                    }
+                    isLoading={updateUserStatusMutation.isPending}
+                    onConfirm={handleConfirmStatusChange}
+                    onCancel={handleCloseConfirm}
+                />
+            )}
 
             {/* Create / Edit User Modal */}
-            {isModalOpen && (
+            {isAdmin && isModalOpen && (
                 <UserFormModal
                     user={selectedUser}
                     onClose={handleCloseModal}

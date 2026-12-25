@@ -34,10 +34,7 @@ const StockInFormModal = ({
 
     const { showToast } = useToast();
 
-    // ============================================
     // MASTER DATA
-    // ============================================
-
     const {
         data: productData,
         isLoading: isLoadingProducts,
@@ -68,10 +65,7 @@ const StockInFormModal = ({
         (warehouse) => warehouse.status.toLowerCase() === "active",
     );
 
-    // ============================================
     // ITEM HANDLERS
-    // ============================================
-
     const handleAddItem = () => {
         setItems((prev) => [
             ...prev,
@@ -108,10 +102,7 @@ const StockInFormModal = ({
         );
     };
 
-    // ============================================
     // SUBMIT HANDLER
-    // ============================================
-
     const handleSubmit = () => {
         if (isPending) return;
 
@@ -238,7 +229,7 @@ const StockInFormModal = ({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="stock-in-form-title"
@@ -248,12 +239,11 @@ const StockInFormModal = ({
                     event.preventDefault();
                     handleSubmit();
                 }}
-                className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+                className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
             >
-
                 {/* HEADER */}
-                <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-6 py-4">
-                    <div>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+                    <div className="min-w-0">
                         <h2
                             id="stock-in-form-title"
                             className="text-lg font-semibold text-slate-800"
@@ -270,7 +260,7 @@ const StockInFormModal = ({
                         type="button"
                         onClick={onClose}
                         disabled={isPending}
-                        className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
                         aria-label="Tutup form Stock In"
                     >
                         <X size={20} aria-hidden="true" />
@@ -278,7 +268,7 @@ const StockInFormModal = ({
                 </div>
 
                 {/* FORM CONTENT */}
-                <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6">
 
                     {/* WAREHOUSE */}
                     <div>
@@ -301,7 +291,7 @@ const StockInFormModal = ({
                                 isWarehouseError ||
                                 hasNoWarehouses
                             }
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100"
                         >
                             <option value="">
                                 {isLoadingWarehouses
@@ -324,7 +314,7 @@ const StockInFormModal = ({
                         </select>
 
                         {isWarehouseError && (
-                            <p className="mt-1 text-xs text-red-500">
+                            <p className="mt-1 text-xs text-red-500" role="alert">
                                 Gagal mengambil daftar warehouse.
                             </p>
                         )}
@@ -337,8 +327,8 @@ const StockInFormModal = ({
                     </div>
 
                     {/* ITEMS */}
-                    <div>
-                        <div className="mb-3 flex items-center justify-between">
+                    <div className="min-w-0">
+                        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <h3 className="text-sm font-semibold text-slate-800">
                                 Daftar Barang
                             </h3>
@@ -347,7 +337,7 @@ const StockInFormModal = ({
                                 type="button"
                                 onClick={handleAddItem}
                                 disabled={isFormDisabled}
-                                className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                             >
                                 <Plus size={16} aria-hidden="true" />
                                 Tambah Barang
@@ -355,7 +345,10 @@ const StockInFormModal = ({
                         </div>
 
                         {isProductError && (
-                            <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                            <p
+                                className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-600"
+                                role="alert"
+                            >
                                 Gagal mengambil daftar produk. Silakan coba lagi.
                             </p>
                         )}
@@ -370,10 +363,10 @@ const StockInFormModal = ({
                             {items.map((item, index) => (
                                 <div
                                     key={index}
-                                    className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-4 sm:grid-cols-[1fr_160px_auto]"
+                                    className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[minmax(0,1fr)_160px_auto] sm:p-4"
                                 >
                                     {/* PRODUCT */}
-                                    <div>
+                                    <div className="min-w-0">
                                         <label
                                             htmlFor={`stock-in-product-${index}`}
                                             className="mb-1 block text-xs font-medium text-slate-600"
@@ -391,10 +384,8 @@ const StockInFormModal = ({
                                                     event.target.value,
                                                 )
                                             }
-                                            disabled={
-                                                isFormDisabled
-                                            }
-                                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100"
+                                            disabled={isFormDisabled}
+                                            className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100"
                                         >
                                             <option value="">
                                                 {isLoadingProducts
@@ -414,7 +405,7 @@ const StockInFormModal = ({
                                     </div>
 
                                     {/* QUANTITY */}
-                                    <div>
+                                    <div className="min-w-0">
                                         <label
                                             htmlFor={`stock-in-quantity-${index}`}
                                             className="mb-1 block text-xs font-medium text-slate-600"
@@ -438,12 +429,12 @@ const StockInFormModal = ({
                                             }
                                             placeholder="0.00"
                                             disabled={isPending}
-                                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100"
+                                            className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100"
                                         />
                                     </div>
 
                                     {/* REMOVE ITEM */}
-                                    <div className="flex items-end">
+                                    <div className="flex items-end sm:justify-center">
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -486,7 +477,7 @@ const StockInFormModal = ({
                             }
                             placeholder="Contoh: Penerimaan barang"
                             disabled={isPending}
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100"
                         />
                     </div>
 
@@ -508,19 +499,18 @@ const StockInFormModal = ({
                             rows={3}
                             placeholder="Catatan tambahan (opsional)"
                             disabled={isPending}
-                            className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100"
+                            className="w-full min-w-0 resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100"
                         />
                     </div>
-
                 </div>
 
                 {/* FOOTER */}
-                <div className="flex shrink-0 justify-end gap-3 border-t border-slate-200 px-6 py-4">
+                <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 px-4 py-4 sm:flex-row sm:justify-end sm:gap-3 sm:px-6">
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={isPending}
-                        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                         Batal
                     </button>
@@ -528,14 +518,13 @@ const StockInFormModal = ({
                     <button
                         type="submit"
                         disabled={isFormDisabled || isPending}
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                         {isPending
                             ? "Menyimpan..."
                             : "Simpan Stock In"}
                     </button>
                 </div>
-
             </form>
         </div>
     );

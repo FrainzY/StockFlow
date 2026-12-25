@@ -8,8 +8,16 @@ import Pagination from "../../../shared/components/Pagination";
 
 import StockTransferDetailModal from "../components/StockTransferDetailModal";
 import StockTransferFormModal from "../components/StockTransferFormModal";
+import { getPermissions } from "../../../lib/permissions";
+import { useAuth } from "../../auth/context/auth.context";
 
 const StockTransfersPage = () => {
+    const { session } = useAuth();
+
+    const canCreateStockTransaction = session
+        ? getPermissions(session.user.role).canCreateStockTransaction
+        : false;
+
     const [page, setPage] = useState(1);
     const limit = 10;
 
@@ -70,12 +78,11 @@ const StockTransfersPage = () => {
     };
 
     return (
-        <div className="space-y-6">
-
+        <div className="space-y-5 sm:space-y-6">
             {/* PAGE HEADER */}
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-800">
+                <div className="min-w-0">
+                    <h1 className="text-xl font-bold text-slate-800 sm:text-2xl">
                         Stock Transfer
                     </h1>
 
@@ -84,18 +91,20 @@ const StockTransfersPage = () => {
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => setIsFormOpen(true)}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
-                >
-                    <Plus size={18} aria-hidden="true" />
-                    Tambah Stock Transfer
-                </button>
+                {canCreateStockTransaction && (
+                    <button
+                        type="button"
+                        onClick={() => setIsFormOpen(true)}
+                        className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 sm:w-auto"
+                    >
+                        <Plus size={18} aria-hidden="true" />
+                        Tambah Stock Transfer
+                    </button>
+                )}
             </div>
 
             {/* SEARCH */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
                 <SearchInput
                     value={search}
                     onChange={setSearch}
@@ -105,8 +114,7 @@ const StockTransfersPage = () => {
 
             {/* STOCK TRANSFER DATA */}
             <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-
-                <div className="border-b border-slate-200 px-6 py-4">
+                <div className="border-b border-slate-200 px-4 py-4 sm:px-5">
                     <h2 className="font-semibold text-slate-800">
                         Riwayat Stock Transfer
                     </h2>
@@ -129,25 +137,43 @@ const StockTransfersPage = () => {
                         {isFetching && (
                             <p
                                 role="status"
-                                className="px-6 pt-3 text-xs text-slate-500"
+                                className="px-4 pt-3 text-xs text-slate-500 sm:px-5"
                             >
                                 Memperbarui data...
                             </p>
                         )}
 
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
+                            <table className="w-full min-w-[1050px] text-left text-sm">
                                 <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                                     <tr>
-                                        <th className="px-6 py-4">No.</th>
-                                        <th className="px-6 py-4">Nomor Transaksi</th>
-                                        <th className="px-6 py-4">Warehouse Asal</th>
-                                        <th className="px-6 py-4">Warehouse Tujuan</th>
-                                        <th className="px-6 py-4">Total Item</th>
-                                        <th className="px-6 py-4">Dibuat Oleh</th>
-                                        <th className="px-6 py-4">Status</th>
-                                        <th className="px-6 py-4">Tanggal</th>
-                                        <th className="px-6 py-4 text-right">Aksi</th>
+                                        <th className="whitespace-nowrap px-3 py-4 sm:px-5">
+                                            No.
+                                        </th>
+                                        <th className="whitespace-nowrap px-3 py-4 sm:px-5">
+                                            Nomor Transaksi
+                                        </th>
+                                        <th className="px-3 py-4 sm:px-5">
+                                            Warehouse Asal
+                                        </th>
+                                        <th className="px-3 py-4 sm:px-5">
+                                            Warehouse Tujuan
+                                        </th>
+                                        <th className="whitespace-nowrap px-3 py-4 sm:px-5">
+                                            Total Item
+                                        </th>
+                                        <th className="whitespace-nowrap px-3 py-4 sm:px-5">
+                                            Dibuat Oleh
+                                        </th>
+                                        <th className="px-3 py-4 sm:px-5">
+                                            Status
+                                        </th>
+                                        <th className="whitespace-nowrap px-3 py-4 sm:px-5">
+                                            Tanggal
+                                        </th>
+                                        <th className="px-3 py-4 text-right sm:px-5">
+                                            Aksi
+                                        </th>
                                     </tr>
                                 </thead>
 
@@ -161,17 +187,17 @@ const StockTransfersPage = () => {
                                                 key={transaction.id}
                                                 className="hover:bg-slate-50"
                                             >
-                                                <td className="px-6 py-4 text-slate-500">
+                                                <td className="whitespace-nowrap px-3 py-4 text-slate-500 sm:px-5">
                                                     {(page - 1) * limit + index + 1}
                                                 </td>
 
-                                                <td className="px-6 py-4">
+                                                <td className="whitespace-nowrap px-3 py-4 sm:px-5">
                                                     <p className="font-medium text-slate-800">
                                                         {transaction.transaction_number}
                                                     </p>
                                                 </td>
 
-                                                <td className="px-6 py-4">
+                                                <td className="px-3 py-4 sm:px-5">
                                                     <p className="font-medium text-slate-700">
                                                         {transaction.source_warehouse_name}
                                                     </p>
@@ -181,7 +207,7 @@ const StockTransfersPage = () => {
                                                     </p>
                                                 </td>
 
-                                                <td className="px-6 py-4">
+                                                <td className="px-3 py-4 sm:px-5">
                                                     <div className="flex items-center gap-2">
                                                         <ArrowRight
                                                             size={15}
@@ -201,17 +227,17 @@ const StockTransfersPage = () => {
                                                     </div>
                                                 </td>
 
-                                                <td className="px-6 py-4 text-slate-700">
+                                                <td className="whitespace-nowrap px-3 py-4 text-slate-700 sm:px-5">
                                                     {transaction.total_items}
                                                 </td>
 
-                                                <td className="px-6 py-4 text-slate-700">
+                                                <td className="whitespace-nowrap px-3 py-4 text-slate-700 sm:px-5">
                                                     {transaction.created_by_name}
                                                 </td>
 
-                                                <td className="px-6 py-4">
+                                                <td className="px-3 py-4 sm:px-5">
                                                     <span
-                                                        className={`rounded-full px-3 py-1 text-xs font-medium ${
+                                                        className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
                                                             isPosted
                                                                 ? "bg-green-100 text-green-700"
                                                                 : "bg-slate-100 text-slate-600"
@@ -221,11 +247,11 @@ const StockTransfersPage = () => {
                                                     </span>
                                                 </td>
 
-                                                <td className="whitespace-nowrap px-6 py-4 text-slate-500">
+                                                <td className="whitespace-nowrap px-3 py-4 text-slate-500 sm:px-5">
                                                     {formatDate(transaction.created_at)}
                                                 </td>
 
-                                                <td className="px-6 py-4 text-right">
+                                                <td className="px-3 py-4 text-right sm:px-5">
                                                     <button
                                                         type="button"
                                                         onClick={() =>
@@ -233,7 +259,7 @@ const StockTransfersPage = () => {
                                                                 transaction.id,
                                                             )
                                                         }
-                                                        className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                                                        className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50"
                                                         title="Lihat detail transaksi"
                                                         aria-label={`Lihat detail transaksi ${transaction.transaction_number}`}
                                                     >
@@ -255,7 +281,7 @@ const StockTransfersPage = () => {
                 {/* PAGINATION */}
                 {!isLoading && !isError && transactions.length > 0 && (
                     <div className="border-t border-slate-200">
-                        <div className="px-6 pt-4">
+                        <div className="px-4 pt-4 sm:px-5">
                             <p className="text-sm text-slate-500">
                                 Menampilkan {transactions.length} dari{" "}
                                 {pagination?.total ?? 0} transaksi
@@ -283,7 +309,7 @@ const StockTransfersPage = () => {
             )}
 
             {/* STOCK TRANSFER FORM MODAL */}
-            {isFormOpen && (
+            {canCreateStockTransaction && isFormOpen && (
                 <StockTransferFormModal
                     onClose={() => setIsFormOpen(false)}
                 />

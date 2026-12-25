@@ -105,10 +105,10 @@ const TransactionsPage = () => {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5 sm:space-y-6">
             {/* Page Header */}
             <div>
-                <h1 className="text-2xl font-bold text-slate-800">
+                <h1 className="text-xl font-bold text-slate-800 sm:text-2xl">
                     Transaction History
                 </h1>
 
@@ -118,8 +118,8 @@ const TransactionsPage = () => {
             </div>
 
             {/* Search and Filter */}
-            <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row">
-                <div className="flex-1">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:gap-4 sm:p-4">
+                <div className="min-w-0 flex-1">
                     <SearchInput
                         value={search}
                         onChange={setSearch}
@@ -133,7 +133,7 @@ const TransactionsPage = () => {
                         setType(event.target.value as TransactionType | "");
                         setPage(1);
                     }}
-                    className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 outline-none focus:border-blue-500"
+                    className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 sm:w-auto sm:min-w-44"
                     aria-label="Filter berdasarkan tipe transaksi"
                 >
                     <option value="">Semua Transaksi</option>
@@ -146,7 +146,7 @@ const TransactionsPage = () => {
 
             {/* Transaction Data */}
             <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-4 sm:px-5">
                     <h2 className="font-semibold text-slate-800">
                         Daftar Transaksi
                     </h2>
@@ -172,34 +172,34 @@ const TransactionsPage = () => {
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full min-w-[1050px] text-left text-sm">
                             <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                                 <tr>
-                                    <th className="whitespace-nowrap px-6 py-4">
+                                    <th className="whitespace-nowrap px-3 py-4 sm:px-5">
                                         No.
                                     </th>
-                                    <th className="whitespace-nowrap px-6 py-4">
+                                    <th className="whitespace-nowrap px-3 py-4 sm:px-5">
                                         Nomor Transaksi
                                     </th>
-                                    <th className="whitespace-nowrap px-6 py-4">
+                                    <th className="whitespace-nowrap px-3 py-4 sm:px-5">
                                         Tipe
                                     </th>
-                                    <th className="whitespace-nowrap px-6 py-4">
+                                    <th className="whitespace-nowrap px-3 py-4 sm:px-5">
                                         Warehouse
                                     </th>
-                                    <th className="whitespace-nowrap px-6 py-4">
+                                    <th className="whitespace-nowrap px-3 py-4 sm:px-5">
                                         Total Item
                                     </th>
-                                    <th className="whitespace-nowrap px-6 py-4">
+                                    <th className="whitespace-nowrap px-3 py-4 sm:px-5">
                                         Dibuat Oleh
                                     </th>
-                                    <th className="whitespace-nowrap px-6 py-4">
+                                    <th className="whitespace-nowrap px-3 py-4 sm:px-5">
                                         Status
                                     </th>
-                                    <th className="whitespace-nowrap px-6 py-4">
+                                    <th className="whitespace-nowrap px-3 py-4 sm:px-5">
                                         Tanggal
                                     </th>
-                                    <th className="whitespace-nowrap px-6 py-4 text-right">
+                                    <th className="whitespace-nowrap px-3 py-4 text-right sm:px-5">
                                         Aksi
                                     </th>
                                 </tr>
@@ -209,22 +209,22 @@ const TransactionsPage = () => {
                                 {transactions.map((transaction, index) => (
                                     <tr
                                         key={transaction.id}
-                                        className="hover:bg-slate-50"
+                                        className="transition hover:bg-slate-50"
                                     >
                                         {/* Number */}
-                                        <td className="whitespace-nowrap px-6 py-4 text-slate-500">
+                                        <td className="whitespace-nowrap px-3 py-4 text-slate-500 sm:px-5">
                                             {(page - 1) * limit + index + 1}
                                         </td>
 
                                         {/* Transaction Number */}
-                                        <td className="whitespace-nowrap px-6 py-4">
+                                        <td className="whitespace-nowrap px-3 py-4 sm:px-5">
                                             <p className="font-medium text-slate-800">
                                                 {transaction.transaction_number}
                                             </p>
                                         </td>
 
                                         {/* Transaction Type */}
-                                        <td className="whitespace-nowrap px-6 py-4">
+                                        <td className="whitespace-nowrap px-3 py-4 sm:px-5">
                                             <span
                                                 className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${getTransactionTypeStyle(transaction.type)}`}
                                             >
@@ -233,7 +233,7 @@ const TransactionsPage = () => {
                                         </td>
 
                                         {/* Warehouse */}
-                                        <td className="px-6 py-4">
+                                        <td className="px-3 py-4 sm:px-5">
                                             {transaction.type === "TRANSFER" ? (
                                                 <div className="whitespace-nowrap">
                                                     <p className="text-slate-700">
@@ -266,17 +266,17 @@ const TransactionsPage = () => {
                                         </td>
 
                                         {/* Total Items */}
-                                        <td className="whitespace-nowrap px-6 py-4 text-slate-700">
+                                        <td className="whitespace-nowrap px-3 py-4 text-slate-700 sm:px-5">
                                             {transaction.total_items}
                                         </td>
 
                                         {/* Created By */}
-                                        <td className="whitespace-nowrap px-6 py-4 text-slate-700">
+                                        <td className="whitespace-nowrap px-3 py-4 text-slate-700 sm:px-5">
                                             {transaction.created_by_name}
                                         </td>
 
                                         {/* Status */}
-                                        <td className="whitespace-nowrap px-6 py-4">
+                                        <td className="whitespace-nowrap px-3 py-4 sm:px-5">
                                             <span
                                                 className={`rounded-full px-3 py-1 text-xs font-medium ${
                                                     transaction.status === "POSTED"
@@ -289,19 +289,19 @@ const TransactionsPage = () => {
                                         </td>
 
                                         {/* Date */}
-                                        <td className="whitespace-nowrap px-6 py-4 text-slate-500">
+                                        <td className="whitespace-nowrap px-3 py-4 text-slate-500 sm:px-5">
                                             {formatDate(transaction.created_at)}
                                         </td>
 
                                         {/* Actions */}
-                                        <td className="whitespace-nowrap px-6 py-4 text-right">
+                                        <td className="whitespace-nowrap px-3 py-4 text-right sm:px-5">
                                             <button
                                                 type="button"
                                                 onClick={() => handleOpenDetail(
                                                     transaction.id,
                                                     transaction.type,
                                                 )}
-                                                className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                                                className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50"
                                                 title="Lihat detail transaksi"
                                                 aria-label={`Lihat detail transaksi ${transaction.transaction_number}`}
                                             >
@@ -321,7 +321,7 @@ const TransactionsPage = () => {
                 {/* Pagination */}
                 {!isLoading && !isError && transactions.length > 0 && (
                     <div className="border-t border-slate-200">
-                        <div className="px-6 pt-4">
+                        <div className="px-4 pt-4 sm:px-5">
                             <p className="text-sm text-slate-500">
                                 Menampilkan {transactions.length} dari{" "}
                                 {pagination?.total ?? 0} transaksi

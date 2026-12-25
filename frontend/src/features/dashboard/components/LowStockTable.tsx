@@ -22,7 +22,7 @@ const LowStockTable = () => {
 
     if (isPending) {
         return (
-            <div className="rounded-xl border border-slate-200 bg-white p-6">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
                 <p className="text-sm text-slate-500">
                     Memuat data stok rendah...
                 </p>
@@ -42,14 +42,15 @@ const LowStockTable = () => {
 
     return (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex items-center gap-2 border-b border-slate-200 p-5">
+            {/* Section Header */}
+            <div className="flex items-center gap-2 border-b border-slate-200 p-4 sm:p-5">
                 <AlertTriangle
                     size={20}
-                    className="text-amber-500"
+                    className="shrink-0 text-amber-500"
                     aria-hidden="true"
                 />
 
-                <div>
+                <div className="min-w-0">
                     <h2 className="font-semibold text-slate-900">
                         Low Stock Products
                     </h2>
@@ -60,27 +61,28 @@ const LowStockTable = () => {
                 </div>
             </div>
 
+            {/* Responsive Table */}
             <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="w-full min-w-[650px] text-left text-sm">
                     <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                         <tr>
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 Product
                             </th>
 
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 SKU
                             </th>
 
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 Current Stock
                             </th>
 
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 Minimum Stock
                             </th>
 
-                            <th scope="col" className="px-5 py-3 font-medium">
+                            <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                                 Shortage
                             </th>
                         </tr>
@@ -91,7 +93,7 @@ const LowStockTable = () => {
                             <tr>
                                 <td
                                     colSpan={5}
-                                    className="px-5 py-8 text-center text-slate-500"
+                                    className="px-3 py-8 text-center text-slate-500 sm:px-5"
                                 >
                                     Tidak ada produk dengan stok rendah.
                                 </td>
@@ -102,7 +104,7 @@ const LowStockTable = () => {
                                     key={product.product_id}
                                     className="transition hover:bg-slate-50"
                                 >
-                                    <td className="px-5 py-4">
+                                    <td className="px-3 py-4 sm:px-5">
                                         <p className="font-medium text-slate-800">
                                             {product.product_name}
                                         </p>
@@ -112,21 +114,21 @@ const LowStockTable = () => {
                                         </p>
                                     </td>
 
-                                    <td className="px-5 py-4 text-slate-600">
+                                    <td className="whitespace-nowrap px-3 py-4 text-slate-600 sm:px-5">
                                         {product.sku}
                                     </td>
 
-                                    <td className="px-5 py-4 text-slate-700">
+                                    <td className="whitespace-nowrap px-3 py-4 text-slate-700 sm:px-5">
                                         {formatQuantity(product.current_stock)}{" "}
                                         {product.unit_symbol}
                                     </td>
 
-                                    <td className="px-5 py-4 text-slate-700">
+                                    <td className="whitespace-nowrap px-3 py-4 text-slate-700 sm:px-5">
                                         {formatQuantity(product.min_stock)}{" "}
                                         {product.unit_symbol}
                                     </td>
 
-                                    <td className="px-5 py-4">
+                                    <td className="whitespace-nowrap px-3 py-4 sm:px-5">
                                         <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
                                             {formatQuantity(product.shortage)}{" "}
                                             {product.unit_symbol}

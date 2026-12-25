@@ -106,7 +106,6 @@ const StockAdjustmentFormModal = ({
             (item) => item.product_id === productId,
         );
 
-        // Produk tanpa inventory row dianggap memiliki stok 0.
         return inventory ? Number(inventory.quantity) : 0;
     };
 
@@ -118,8 +117,6 @@ const StockAdjustmentFormModal = ({
         if (isPending) return;
 
         setWarehouseId(value);
-
-        // Reset barang ketika gudang berubah.
         setItems([{ ...INITIAL_ITEM }]);
     };
 
@@ -221,7 +218,6 @@ const StockAdjustmentFormModal = ({
             return;
         }
 
-        // Validasi produk dan stok aktual.
         const hasInvalidItem = items.some((item) => {
             const quantityValue = String(item.actual_quantity).trim();
             const quantity = Number(quantityValue);
@@ -242,7 +238,6 @@ const StockAdjustmentFormModal = ({
             return;
         }
 
-        // Validasi produk duplikat.
         const hasDuplicateProduct =
             new Set(
                 items.map((item) => item.product_id),
@@ -256,7 +251,6 @@ const StockAdjustmentFormModal = ({
             return;
         }
 
-        // Validasi presisi dan batas maksimum quantity.
         const hasInvalidQuantity = items.some((item) => {
             const quantityValue = String(
                 item.actual_quantity,
@@ -278,7 +272,6 @@ const StockAdjustmentFormModal = ({
             return;
         }
 
-        // Validasi produk tersedia pada gudang yang dipilih.
         const hasInvalidProduct = items.some((item) => {
             return !products.some(
                 (product) => product.id === item.product_id,
@@ -293,7 +286,6 @@ const StockAdjustmentFormModal = ({
             return;
         }
 
-        // Pastikan terdapat perubahan stok.
         const hasChanges = items.some((item) => {
             return (
                 Number(item.actual_quantity) !==
@@ -362,7 +354,7 @@ const StockAdjustmentFormModal = ({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4"
             onClick={() => {
                 if (!isPending) onClose();
             }}
@@ -372,16 +364,15 @@ const StockAdjustmentFormModal = ({
                 aria-modal="true"
                 aria-labelledby="stock-adjustment-form-title"
                 aria-describedby="stock-adjustment-form-description"
-                className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+                className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
                 onClick={(event) => event.stopPropagation()}
             >
-
                 {/* HEADER */}
-                <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-6 py-4">
-                    <div>
+                <div className="flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-4 py-4 sm:px-6">
+                    <div className="min-w-0">
                         <h2
                             id="stock-adjustment-form-title"
-                            className="text-lg font-semibold text-gray-800"
+                            className="text-base font-semibold text-gray-800 sm:text-lg"
                         >
                             Buat Stock Adjustment
                         </h2>
@@ -398,7 +389,7 @@ const StockAdjustmentFormModal = ({
                         type="button"
                         onClick={onClose}
                         disabled={isPending}
-                        className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="shrink-0 rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
                         aria-label="Tutup form Stock Adjustment"
                     >
                         <X size={20} aria-hidden="true" />
@@ -406,8 +397,7 @@ const StockAdjustmentFormModal = ({
                 </div>
 
                 {/* FORM CONTENT */}
-                <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
-
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6">
                     {/* WAREHOUSE */}
                     <div>
                         <label
@@ -428,7 +418,7 @@ const StockAdjustmentFormModal = ({
                                 isWarehousesError ||
                                 isPending
                             }
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+                            className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
                         >
                             <option value="">
                                 {isLoadingWarehouses
@@ -447,7 +437,10 @@ const StockAdjustmentFormModal = ({
                         </select>
 
                         {isWarehousesError && (
-                            <p className="mt-2 text-xs text-red-500" role="alert">
+                            <p
+                                className="mt-2 text-xs text-red-500"
+                                role="alert"
+                            >
                                 Gagal memuat daftar gudang.
                             </p>
                         )}
@@ -463,7 +456,7 @@ const StockAdjustmentFormModal = ({
 
                     {/* ITEMS */}
                     <div>
-                        <div className="mb-3 flex items-center justify-between">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                             <h3 className="text-sm font-semibold text-gray-800">
                                 Daftar Barang
                             </h3>
@@ -477,7 +470,7 @@ const StockAdjustmentFormModal = ({
                                     hasFetchError ||
                                     isPending
                                 }
-                                className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <Plus size={16} aria-hidden="true" />
                                 Tambah Barang
@@ -528,11 +521,10 @@ const StockAdjustmentFormModal = ({
                                     return (
                                         <div
                                             key={index}
-                                            className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-4 sm:grid-cols-[1fr_150px_150px_auto]"
+                                            className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_150px_150px_auto]"
                                         >
-
                                             {/* PRODUCT */}
-                                            <div>
+                                            <div className="min-w-0">
                                                 <label
                                                     htmlFor={`adjustment-product-${index}`}
                                                     className="mb-1 block text-xs font-medium text-gray-600"
@@ -551,7 +543,7 @@ const StockAdjustmentFormModal = ({
                                                         )
                                                     }
                                                     disabled={isPending}
-                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+                                                    className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
                                                 >
                                                     <option value="">
                                                         Pilih produk
@@ -582,7 +574,7 @@ const StockAdjustmentFormModal = ({
                                             </div>
 
                                             {/* SYSTEM STOCK */}
-                                            <div>
+                                            <div className="min-w-0">
                                                 <label className="mb-1 block text-xs font-medium text-gray-600">
                                                     Stok Sistem
                                                 </label>
@@ -600,7 +592,7 @@ const StockAdjustmentFormModal = ({
                                             </div>
 
                                             {/* ACTUAL STOCK */}
-                                            <div>
+                                            <div className="min-w-0">
                                                 <label
                                                     htmlFor={`adjustment-quantity-${index}`}
                                                     className="mb-1 block text-xs font-medium text-gray-600"
@@ -624,7 +616,7 @@ const StockAdjustmentFormModal = ({
                                                     }
                                                     disabled={isPending}
                                                     placeholder="0.00"
-                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+                                                    className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
                                                 />
 
                                                 {difference !== null &&
@@ -653,7 +645,7 @@ const StockAdjustmentFormModal = ({
                                             </div>
 
                                             {/* REMOVE */}
-                                            <div className="flex items-end">
+                                            <div className="flex items-end justify-end lg:justify-center">
                                                 <button
                                                     type="button"
                                                     onClick={() =>
@@ -663,7 +655,7 @@ const StockAdjustmentFormModal = ({
                                                         items.length === 1 ||
                                                         isPending
                                                     }
-                                                    className="rounded-lg p-2 text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30"
+                                                    className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30"
                                                     title="Hapus barang"
                                                     aria-label={`Hapus barang nomor ${index + 1}`}
                                                 >
@@ -673,14 +665,13 @@ const StockAdjustmentFormModal = ({
                                                     />
                                                 </button>
                                             </div>
-
                                         </div>
                                     );
                                 })}
                             </div>
                         )}
 
-                        <p className="mt-3 text-xs text-gray-500">
+                        <p className="mt-3 text-xs leading-relaxed text-gray-500">
                             Stok aktual boleh bernilai 0. Selisih positif berarti stok bertambah, sedangkan selisih negatif berarti stok berkurang.
                         </p>
                     </div>
@@ -701,7 +692,7 @@ const StockAdjustmentFormModal = ({
                             onChange={(e) => setReason(e.target.value)}
                             disabled={isPending}
                             placeholder="Contoh: Stock opname"
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+                            className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
                         />
                     </div>
 
@@ -721,19 +712,18 @@ const StockAdjustmentFormModal = ({
                             disabled={isPending}
                             rows={3}
                             placeholder="Catatan tambahan (opsional)"
-                            className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+                            className="w-full min-w-0 resize-y rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
                         />
                     </div>
-
                 </div>
 
                 {/* FOOTER */}
-                <div className="flex shrink-0 justify-end gap-3 border-t border-gray-200 px-6 py-4">
+                <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-200 px-4 py-4 sm:flex-row sm:justify-end sm:gap-3 sm:px-6">
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={isPending}
-                        className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                         Batal
                     </button>
@@ -747,14 +737,13 @@ const StockAdjustmentFormModal = ({
                             hasFetchError ||
                             !warehouseId
                         }
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                         {isPending
                             ? "Menyimpan..."
                             : "Simpan Stock Adjustment"}
                     </button>
                 </div>
-
             </div>
         </div>
     );

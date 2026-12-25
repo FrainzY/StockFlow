@@ -39,10 +39,10 @@ const DashboardPage = () => {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5 sm:space-y-6">
             {/* Page Introduction */}
             <div>
-                <h1 className="text-2xl font-bold text-slate-900">
+                <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
                     Dashboard Overview
                 </h1>
 
@@ -52,7 +52,7 @@ const DashboardPage = () => {
             </div>
 
             {/* Statistics Cards */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
                 <StatCard
                     title="Total Products"
                     value={summary.total_products}

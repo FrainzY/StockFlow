@@ -4,9 +4,17 @@ import { Plus } from "lucide-react";
 import type { Product } from "../types/product.types";
 
 import ProductTable from "./ProductTable";
-import ProductForm from "./ProductForm";
+import { getPermissions } from "../../../lib/permissions";
+import { useAuth } from "../../auth/context/auth.context";
+import ProductFormModal from "./ProductFormModal";
 
 const ProductsPage = () => {
+    const { session } = useAuth();
+
+    const canManageMasterData = session
+        ? getPermissions(session.user.role).canManageMasterData
+        : false;
+
     const [selectedProduct, setSelectedProduct] =
         useState<Product | null>(null);
 
@@ -28,11 +36,11 @@ const ProductsPage = () => {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5 sm:space-y-6">
             {/* Page Header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-800">
+                    <h1 className="text-xl font-bold text-slate-800 sm:text-2xl">
                         Product Management
                     </h1>
 
@@ -41,14 +49,16 @@ const ProductsPage = () => {
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={handleAdd}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-                >
-                    <Plus size={18} />
-                    Tambah Produk
-                </button>
+                {canManageMasterData && (
+                    <button
+                        type="button"
+                        onClick={handleAdd}
+                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 sm:w-auto"
+                    >
+                        <Plus size={18} />
+                        Tambah Produk
+                    </button>
+                )}
             </div>
 
             {/* Product Table */}
@@ -56,7 +66,7 @@ const ProductsPage = () => {
 
             {/* Product Form Modal */}
             {isModalOpen && (
-                <ProductForm
+                <ProductFormModal
                     key={selectedProduct?.id ?? "new"}
                     product={selectedProduct}
                     onCancelEdit={handleCloseModal}

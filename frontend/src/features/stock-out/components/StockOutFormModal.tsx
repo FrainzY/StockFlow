@@ -308,20 +308,18 @@ const StockOutFormModal = ({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4">
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="stock-out-form-title"
                 aria-describedby="stock-out-form-description"
                 aria-busy={isPending}
-                className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+                className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
             >
-
                 {/* HEADER */}
-                <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-6 py-4">
-                    <div>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 py-4 sm:px-6">
+                    <div className="min-w-0">
                         <h2
                             id="stock-out-form-title"
                             className="text-lg font-semibold text-gray-800"
@@ -342,14 +340,14 @@ const StockOutFormModal = ({
                         onClick={onClose}
                         disabled={isPending}
                         aria-label="Tutup form Stock Out"
-                        className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="shrink-0 rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <X size={20} aria-hidden="true" />
                     </button>
                 </div>
 
                 {/* FORM CONTENT */}
-                <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6">
 
                     {/* WAREHOUSE */}
                     <div>
@@ -376,7 +374,7 @@ const StockOutFormModal = ({
                                         isLoadingWarehouses ||
                                         isPending
                                     }
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
+                                    className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
                                 >
                                     <option value="">
                                         {isLoadingWarehouses
@@ -405,7 +403,7 @@ const StockOutFormModal = ({
 
                     {/* ITEMS */}
                     <div>
-                        <div className="mb-3 flex items-center justify-between">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-gray-800">
                                 Daftar Barang
                             </h3>
@@ -419,7 +417,7 @@ const StockOutFormModal = ({
                                     isInventoryError ||
                                     isPending
                                 }
-                                className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <Plus size={16} aria-hidden="true" />
                                 Tambah Barang
@@ -456,10 +454,10 @@ const StockOutFormModal = ({
                                     return (
                                         <div
                                             key={index}
-                                            className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-4 sm:grid-cols-[1fr_160px_auto]"
+                                            className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-[minmax(0,1fr)_160px_auto] sm:p-4"
                                         >
                                             {/* PRODUCT */}
-                                            <div>
+                                            <div className="min-w-0">
                                                 <label
                                                     htmlFor={`stock-out-product-${index}`}
                                                     className="mb-1 block text-xs font-medium text-gray-600"
@@ -478,7 +476,7 @@ const StockOutFormModal = ({
                                                         )
                                                     }
                                                     disabled={isPending}
-                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
+                                                    className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
                                                 >
                                                     <option value="">
                                                         Pilih produk
@@ -519,7 +517,7 @@ const StockOutFormModal = ({
                                             </div>
 
                                             {/* QUANTITY */}
-                                            <div>
+                                            <div className="min-w-0">
                                                 <label
                                                     htmlFor={`stock-out-quantity-${index}`}
                                                     className="mb-1 block text-xs font-medium text-gray-600"
@@ -543,7 +541,7 @@ const StockOutFormModal = ({
                                                     }
                                                     disabled={isPending}
                                                     placeholder="0.00"
-                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
+                                                    className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
                                                 />
 
                                                 {Number(item.quantity) > availableStock &&
@@ -555,7 +553,7 @@ const StockOutFormModal = ({
                                             </div>
 
                                             {/* REMOVE ITEM */}
-                                            <div className="flex items-end">
+                                            <div className="flex items-end sm:justify-center">
                                                 <button
                                                     type="button"
                                                     onClick={() =>
@@ -567,7 +565,7 @@ const StockOutFormModal = ({
                                                     }
                                                     aria-label={`Hapus barang nomor ${index + 1}`}
                                                     title="Hapus barang"
-                                                    className="rounded-lg p-2 text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30"
+                                                    className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30"
                                                 >
                                                     <Trash2 size={18} aria-hidden="true" />
                                                 </button>
@@ -597,7 +595,7 @@ const StockOutFormModal = ({
                             }
                             disabled={isPending}
                             placeholder="Contoh: Pengeluaran barang"
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
+                            className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
                         />
                     </div>
 
@@ -619,19 +617,18 @@ const StockOutFormModal = ({
                             disabled={isPending}
                             rows={3}
                             placeholder="Catatan tambahan (opsional)"
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
+                            className="w-full min-w-0 resize-y rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
                         />
                     </div>
-
                 </div>
 
                 {/* FOOTER */}
-                <div className="flex shrink-0 justify-end gap-3 border-t border-gray-200 px-6 py-4">
+                <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-200 px-4 py-4 sm:flex-row sm:justify-end sm:gap-3 sm:px-6">
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={isPending}
-                        className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                         Batal
                     </button>
@@ -646,14 +643,13 @@ const StockOutFormModal = ({
                             isLoadingInventory ||
                             !warehouseId
                         }
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                         {isPending
                             ? "Menyimpan..."
                             : "Simpan Stock Out"}
                     </button>
                 </div>
-
             </div>
         </div>
     );

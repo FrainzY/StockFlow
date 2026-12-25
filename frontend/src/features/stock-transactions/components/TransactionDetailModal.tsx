@@ -206,7 +206,7 @@ const TransactionDetailModal = ({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4"
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
                     onClose();
@@ -220,14 +220,14 @@ const TransactionDetailModal = ({
                 aria-labelledby="transaction-detail-title"
                 aria-describedby="transaction-detail-description"
                 aria-busy={isLoading}
-                className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+                className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
             >
                 {/* Header */}
-                <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-6 py-4">
-                    <div>
+                <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+                    <div className="min-w-0">
                         <h2
                             id="transaction-detail-title"
-                            className="text-lg font-semibold text-slate-800"
+                            className="text-base font-semibold text-slate-800 sm:text-lg"
                         >
                             Detail Transaksi
                         </h2>
@@ -244,7 +244,7 @@ const TransactionDetailModal = ({
                         ref={closeButtonRef}
                         type="button"
                         onClick={onClose}
-                        className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
+                        className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
                         aria-label="Tutup detail transaksi"
                     >
                         <X size={20} aria-hidden="true" />
@@ -252,17 +252,23 @@ const TransactionDetailModal = ({
                 </div>
 
                 {/* Content */}
-                <div className="min-h-0 flex-1 overflow-y-auto p-6">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
                     {isLoading ? (
-                        <div className="py-12 text-center text-sm text-slate-500">
+                        <div
+                            role="status"
+                            className="py-12 text-center text-sm text-slate-500"
+                        >
                             Memuat detail transaksi...
                         </div>
                     ) : isError || !detail ? (
-                        <div className="py-12 text-center text-sm text-red-500">
+                        <div
+                            role="alert"
+                            className="py-12 text-center text-sm text-red-500"
+                        >
                             Gagal mengambil detail transaksi.
                         </div>
                     ) : (
-                        <div className="space-y-6">
+                        <div className="space-y-5 sm:space-y-6">
                             {/* Informasi Umum */}
                             <div>
                                 <h3 className="mb-4 text-sm font-semibold text-slate-800">
@@ -270,12 +276,12 @@ const TransactionDetailModal = ({
                                 </h3>
 
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-xs text-slate-500">
                                             Nomor Transaksi
                                         </p>
 
-                                        <p className="mt-1 text-sm font-medium text-slate-800">
+                                        <p className="mt-1 break-all text-sm font-medium text-slate-800">
                                             {detail.transaction_number}
                                         </p>
                                     </div>
@@ -296,22 +302,22 @@ const TransactionDetailModal = ({
                                         </span>
                                     </div>
 
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-xs text-slate-500">
                                             Warehouse
                                         </p>
 
-                                        <p className="mt-1 text-sm font-medium text-slate-800">
+                                        <p className="mt-1 break-words text-sm font-medium text-slate-800">
                                             {getWarehouseInfo()}
                                         </p>
                                     </div>
 
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-xs text-slate-500">
                                             Dibuat Oleh
                                         </p>
 
-                                        <p className="mt-1 text-sm font-medium text-slate-800">
+                                        <p className="mt-1 break-words text-sm font-medium text-slate-800">
                                             {detail.created_by_name || "-"}
                                         </p>
                                     </div>
@@ -344,7 +350,7 @@ const TransactionDetailModal = ({
                                     Alasan Transaksi
                                 </h3>
 
-                                <p className="whitespace-pre-wrap text-sm text-slate-600">
+                                <p className="whitespace-pre-wrap break-words text-sm text-slate-600">
                                     {detail.reason || "-"}
                                 </p>
                             </div>
@@ -355,7 +361,7 @@ const TransactionDetailModal = ({
                                     Catatan
                                 </h3>
 
-                                <p className="whitespace-pre-wrap text-sm text-slate-600">
+                                <p className="whitespace-pre-wrap break-words text-sm text-slate-600">
                                     {detail.notes || "-"}
                                 </p>
                             </div>
@@ -367,18 +373,18 @@ const TransactionDetailModal = ({
                                 </h3>
 
                                 <div className="overflow-x-auto rounded-lg border border-slate-200">
-                                    <table className="w-full text-left text-sm">
+                                    <table className="w-full min-w-[650px] text-left text-sm">
                                         <thead className="bg-slate-50 text-xs text-slate-500">
                                             <tr>
-                                                <th className="whitespace-nowrap px-4 py-3">
+                                                <th className="whitespace-nowrap px-3 py-3 sm:px-4">
                                                     Produk
                                                 </th>
 
-                                                <th className="whitespace-nowrap px-4 py-3">
+                                                <th className="whitespace-nowrap px-3 py-3 sm:px-4">
                                                     SKU
                                                 </th>
 
-                                                <th className="whitespace-nowrap px-4 py-3">
+                                                <th className="whitespace-nowrap px-3 py-3 sm:px-4">
                                                     Kuantitas
                                                 </th>
                                             </tr>
@@ -397,7 +403,7 @@ const TransactionDetailModal = ({
                                             ) : (
                                                 detail.items.map((item) => (
                                                     <tr key={item.id}>
-                                                        <td className="px-4 py-3">
+                                                        <td className="px-3 py-3 sm:px-4">
                                                             <p className="font-medium text-slate-800">
                                                                 {item.product_name}
                                                             </p>
@@ -407,11 +413,11 @@ const TransactionDetailModal = ({
                                                             </p>
                                                         </td>
 
-                                                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                                                        <td className="whitespace-nowrap px-3 py-3 text-slate-600 sm:px-4">
                                                             {item.sku}
                                                         </td>
 
-                                                        <td className="px-4 py-3 font-medium text-slate-700">
+                                                        <td className="px-3 py-3 font-medium text-slate-700 sm:px-4">
                                                             {renderItemQuantity(item)}
                                                         </td>
                                                     </tr>

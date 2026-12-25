@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Boxes, LoaderCircle, LogIn } from "lucide-react";
 
 import { useLogin } from "../hooks/useLogin";
@@ -112,6 +112,16 @@ const LoginPage = () => {
                                 required
                                 className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                             />
+                        </div>
+
+                        {/* Forgot Password */}
+                        <div className="flex justify-end -mt-2">
+                            <Link
+                                to="/forgot-password"
+                                className="text-sm font-medium text-blue-600 transition hover:text-blue-700"
+                            >
+                                Forgot Password?
+                            </Link>
                         </div>
 
                         {/* Error Message */}

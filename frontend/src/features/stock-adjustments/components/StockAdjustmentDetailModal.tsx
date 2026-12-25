@@ -68,7 +68,7 @@ const StockAdjustmentDetailModal = ({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4"
             onClick={onClose}
         >
             <div
@@ -76,16 +76,15 @@ const StockAdjustmentDetailModal = ({
                 aria-modal="true"
                 aria-labelledby="stock-adjustment-detail-title"
                 aria-describedby="stock-adjustment-detail-description"
-                className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+                className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
                 onClick={(event) => event.stopPropagation()}
             >
-
                 {/* HEADER */}
-                <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-6 py-4">
-                    <div>
+                <div className="flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-4 py-4 sm:px-6">
+                    <div className="min-w-0">
                         <h2
                             id="stock-adjustment-detail-title"
-                            className="text-lg font-semibold text-gray-800"
+                            className="text-base font-semibold text-gray-800 sm:text-lg"
                         >
                             Detail Stock Adjustment
                         </h2>
@@ -101,7 +100,7 @@ const StockAdjustmentDetailModal = ({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
+                        className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
                         aria-label="Tutup detail Stock Adjustment"
                     >
                         Tutup
@@ -109,8 +108,7 @@ const StockAdjustmentDetailModal = ({
                 </div>
 
                 {/* CONTENT */}
-                <div className="min-h-0 flex-1 overflow-y-auto p-6">
-
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
                     {isLoading ? (
                         <p
                             className="py-10 text-center text-sm text-gray-500"
@@ -127,16 +125,14 @@ const StockAdjustmentDetailModal = ({
                         </p>
                     ) : (
                         <div className="space-y-6">
-
                             {/* TRANSACTION INFORMATION */}
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-xs text-gray-500">
                                         Nomor Transaksi
                                     </p>
 
-                                    <p className="mt-1 font-semibold text-gray-800">
+                                    <p className="mt-1 break-all text-sm font-semibold text-gray-800">
                                         {transaction.transaction_number}
                                     </p>
                                 </div>
@@ -157,23 +153,23 @@ const StockAdjustmentDetailModal = ({
                                     </span>
                                 </div>
 
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-xs text-gray-500">
                                         Gudang
                                     </p>
 
-                                    <p className="mt-1 text-sm font-medium text-gray-800">
+                                    <p className="mt-1 break-words text-sm font-medium text-gray-800">
                                         {transaction.warehouse_code} -{" "}
                                         {transaction.warehouse_name}
                                     </p>
                                 </div>
 
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-xs text-gray-500">
                                         Dibuat Oleh
                                     </p>
 
-                                    <p className="mt-1 text-sm font-medium text-gray-800">
+                                    <p className="mt-1 break-words text-sm font-medium text-gray-800">
                                         {transaction.created_by_name}
                                     </p>
                                 </div>
@@ -197,7 +193,6 @@ const StockAdjustmentDetailModal = ({
                                         {transaction.items.length} produk
                                     </p>
                                 </div>
-
                             </div>
 
                             {/* REASON */}
@@ -206,7 +201,7 @@ const StockAdjustmentDetailModal = ({
                                     Alasan
                                 </p>
 
-                                <p className="mt-1 whitespace-pre-wrap text-sm text-gray-800">
+                                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
                                     {transaction.reason || "-"}
                                 </p>
                             </div>
@@ -218,7 +213,7 @@ const StockAdjustmentDetailModal = ({
                                         Catatan
                                     </p>
 
-                                    <p className="mt-1 whitespace-pre-wrap text-sm text-gray-800">
+                                    <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
                                         {transaction.notes}
                                     </p>
                                 </div>
@@ -237,26 +232,25 @@ const StockAdjustmentDetailModal = ({
                                 ) : (
                                     <div className="overflow-x-auto rounded-lg border border-gray-200">
                                         <table className="w-full min-w-[700px] text-sm">
-
                                             <thead className="bg-gray-50">
                                                 <tr>
-                                                    <th className="px-4 py-3 text-left font-medium text-gray-600">
+                                                    <th className="whitespace-nowrap px-3 py-3 text-left font-medium text-gray-600 sm:px-4">
                                                         No
                                                     </th>
 
-                                                    <th className="px-4 py-3 text-left font-medium text-gray-600">
+                                                    <th className="px-3 py-3 text-left font-medium text-gray-600 sm:px-4">
                                                         Produk
                                                     </th>
 
-                                                    <th className="px-4 py-3 text-right font-medium text-gray-600">
+                                                    <th className="whitespace-nowrap px-3 py-3 text-right font-medium text-gray-600 sm:px-4">
                                                         Selisih
                                                     </th>
 
-                                                    <th className="px-4 py-3 text-right font-medium text-gray-600">
+                                                    <th className="whitespace-nowrap px-3 py-3 text-right font-medium text-gray-600 sm:px-4">
                                                         Stok Aktual
                                                     </th>
 
-                                                    <th className="px-4 py-3 text-right font-medium text-gray-600">
+                                                    <th className="whitespace-nowrap px-3 py-3 text-right font-medium text-gray-600 sm:px-4">
                                                         Stok Akhir
                                                     </th>
                                                 </tr>
@@ -270,34 +264,34 @@ const StockAdjustmentDetailModal = ({
 
                                                     return (
                                                         <tr key={item.id}>
-                                                            <td className="px-4 py-3 text-gray-600">
+                                                            <td className="whitespace-nowrap px-3 py-3 text-gray-600 sm:px-4">
                                                                 {index + 1}
                                                             </td>
 
-                                                            <td className="px-4 py-3">
+                                                            <td className="px-3 py-3 sm:px-4">
                                                                 <p className="font-medium text-gray-800">
                                                                     {item.product_name}
                                                                 </p>
 
-                                                                <p className="text-xs text-gray-500">
+                                                                <p className="break-all text-xs text-gray-500">
                                                                     {item.sku}
                                                                 </p>
                                                             </td>
 
                                                             <td
-                                                                className={`px-4 py-3 text-right font-medium ${getDifferenceColor(difference)}`}
+                                                                className={`whitespace-nowrap px-3 py-3 text-right font-medium sm:px-4 ${getDifferenceColor(difference)}`}
                                                             >
                                                                 {difference > 0 ? "+" : ""}
                                                                 {formatQuantity(difference)}{" "}
                                                                 {item.unit_symbol}
                                                             </td>
 
-                                                            <td className="px-4 py-3 text-right text-gray-700">
+                                                            <td className="whitespace-nowrap px-3 py-3 text-right text-gray-700 sm:px-4">
                                                                 {formatQuantity(item.actual_quantity)}{" "}
                                                                 {item.unit_symbol}
                                                             </td>
 
-                                                            <td className="px-4 py-3 text-right font-medium text-gray-800">
+                                                            <td className="whitespace-nowrap px-3 py-3 text-right font-medium text-gray-800 sm:px-4">
                                                                 {formatQuantity(item.balance_after)}{" "}
                                                                 {item.unit_symbol}
                                                             </td>
@@ -305,29 +299,24 @@ const StockAdjustmentDetailModal = ({
                                                     );
                                                 })}
                                             </tbody>
-
                                         </table>
                                     </div>
                                 )}
-
                             </div>
-
                         </div>
                     )}
-
                 </div>
 
                 {/* FOOTER */}
-                <div className="flex shrink-0 justify-end border-t border-gray-200 px-6 py-4">
+                <div className="flex shrink-0 justify-end border-t border-gray-200 px-4 py-4 sm:px-6">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                        className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:w-auto"
                     >
                         Tutup
                     </button>
                 </div>
-
             </div>
         </div>
     );

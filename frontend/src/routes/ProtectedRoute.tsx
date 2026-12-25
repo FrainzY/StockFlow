@@ -1,7 +1,9 @@
 import { Navigate, Outlet } from "react-router-dom";
 
 import { useAuth } from "../features/auth/context/auth.context";
-import type { UserRole } from "../features/users/types/user.types";
+import type { User } from "../features/auth/types/auth.types";
+
+type UserRole = User["role"];
 
 interface ProtectedRouteProps {
     allowedRoles?: UserRole[];
@@ -16,7 +18,7 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
 
     if (
         allowedRoles &&
-        (!session?.user || !allowedRoles.includes(session.user.role as UserRole))
+        (!session?.user || !allowedRoles.includes(session.user.role))
     ) {
         return <Navigate to="/dashboard" replace />;
     }

@@ -18,6 +18,14 @@ const LoginPage = lazy(
     () => import("./features/auth/components/LoginPage")
 );
 
+const ForgotPasswordPage = lazy(
+    () => import("./features/auth/components/ForgotPasswordPage")
+);
+
+const ResetPasswordPage = lazy(
+    () => import("./features/auth/components/ResetPasswordPage")
+);
+
 const DashboardPage = lazy(
     () => import("./features/dashboard/components/DashboardPage")
 );
@@ -89,6 +97,16 @@ function App() {
                     <Route
                         path="/login"
                         element={<LoginPage />}
+                    />
+
+                    <Route
+                        path="/forgot-password"
+                        element={<ForgotPasswordPage />}
+                    />
+
+                    <Route
+                        path="/reset-password"
+                        element={<ResetPasswordPage />}
                     />
 
                     {/* Protected Routes */}

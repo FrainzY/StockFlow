@@ -125,3 +125,43 @@ func (r *RefreshTokenRepository) FindValidForUpdate(
 
 	return &token, nil
 }
+
+func (r *RefreshTokenRepository) RevokeAllByUserIDTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	userID int64,
+) error {
+	_, err := tx.Exec(ctx, `
+        UPDATE refresh_tokens
+        SET revoked_at = NOW()
+        WHERE user_id = $1
+            AND revoked_at IS NULL
+    `, userID)
+
+	return err
+}
+
+func (r *PasswordResetTokenRepository) FindUserIDByTokenHash(
+	ctx context.Context,
+	tokenHash string,
+) (int64, error) {
+	var userID int64
+
+	err := r.db.QueryRow(ctx, `
+		SELECT user_id
+		FROM password_reset_tokens
+		WHERE token_hash = $1
+			AND used_at IS NULL
+			AND expires_at > NOW()
+	`, tokenHash).Scan(&userID)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, nil
+	}
+
+	if err != nil {
+		return 0, err
+	}
+
+	return userID, nil
+}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 
 import {
     useCreateCategory,
@@ -38,6 +39,8 @@ const CategoryFormModal = ({
             setName("");
             setDescription("");
         }
+
+        setValidationError("");
     }, [category]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -100,11 +103,26 @@ const CategoryFormModal = ({
         }
     };
 
+    const inputClassName =
+        "w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:px-4";
+
+    const labelClassName =
+        "mb-2 block text-sm font-medium text-slate-700";
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-            <div className="w-full max-w-lg rounded-xl bg-white shadow-xl">
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-                    <h2 className="text-lg font-semibold text-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-4">
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="category-modal-title"
+                className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
+            >
+                {/* Modal Header */}
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+                    <h2
+                        id="category-modal-title"
+                        className="text-lg font-semibold text-slate-800"
+                    >
                         {isEditMode ? "Edit Category" : "Add Category"}
                     </h2>
 
@@ -112,65 +130,79 @@ const CategoryFormModal = ({
                         type="button"
                         onClick={onClose}
                         disabled={isPending}
-                        className="text-2xl text-slate-400 hover:text-slate-700"
+                        className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        aria-label="Tutup modal"
                     >
-                        &times;
+                        <X size={20} />
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-5 p-6">
-                    <div>
-                        <label
-                            htmlFor="name"
-                            className="mb-2 block text-sm font-medium text-slate-700"
-                        >
-                            Category Name
-                        </label>
+                {/* Modal Form */}
+                <form
+                    onSubmit={handleSubmit}
+                    className="flex min-h-0 flex-1 flex-col overflow-hidden"
+                >
+                    {/* Modal Body */}
+                    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                        <div>
+                            <label
+                                htmlFor="category-name"
+                                className={labelClassName}
+                            >
+                                Category Name
+                            </label>
 
-                        <input
-                            id="name"
-                            type="text"
-                            value={name}
-                            onChange={(e) => {
-                                setName(e.target.value);
-                                setValidationError("");
-                            }}
-                            maxLength={100}
-                            placeholder="Enter category name"
-                            className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                        />
+                            <input
+                                id="category-name"
+                                type="text"
+                                value={name}
+                                onChange={(e) => {
+                                    setName(e.target.value);
+                                    setValidationError("");
+                                }}
+                                maxLength={100}
+                                placeholder="Enter category name"
+                                className={inputClassName}
+                            />
+                        </div>
+
+                        <div>
+                            <label
+                                htmlFor="category-description"
+                                className={labelClassName}
+                            >
+                                Description
+                            </label>
+
+                            <textarea
+                                id="category-description"
+                                rows={3}
+                                value={description}
+                                onChange={(e) =>
+                                    setDescription(e.target.value)
+                                }
+                                placeholder="Enter category description"
+                                className={`${inputClassName} resize-none`}
+                            />
+                        </div>
+
+                        {validationError && (
+                            <p
+                                role="alert"
+                                className="text-sm text-red-600"
+                            >
+                                {validationError}
+                            </p>
+                        )}
                     </div>
 
-                    <div>
-                        <label
-                            htmlFor="description"
-                            className="mb-2 block text-sm font-medium text-slate-700"
-                        >
-                            Description
-                        </label>
-
-                        <textarea
-                            id="description"
-                            rows={3}
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Enter category description"
-                            className="w-full resize-none rounded-lg border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                        />
-                    </div>
-
-                    {validationError && (
-                        <p className="text-sm text-red-600">
-                            {validationError}
-                        </p>
-                    )}
-
-                    <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+                    {/* Modal Footer */}
+                    <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-slate-100 bg-white p-4 sm:flex-row sm:justify-end sm:px-6 sm:py-4">
                         <button
                             type="button"
                             onClick={onClose}
                             disabled={isPending}
-                            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                            className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                         >
                             Cancel
                         </button>
@@ -178,7 +210,7 @@ const CategoryFormModal = ({
                         <button
                             type="submit"
                             disabled={isPending}
-                            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                         >
                             {isPending
                                 ? "Saving..."

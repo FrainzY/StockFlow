@@ -45,12 +45,15 @@ const NotificationBell = () => {
                 aria-label={`Notifications, ${unreadCount} unread`}
                 aria-expanded={isOpen}
                 aria-haspopup="dialog"
-                className="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
             >
-                <Bell size={20} />
+                <Bell size={20} aria-hidden="true" />
 
                 {unreadCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white ring-2 ring-white">
+                    <span
+                        className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white ring-2 ring-white"
+                        aria-hidden="true"
+                    >
                         {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                 )}

@@ -12,81 +12,39 @@ import {
     ClipboardList,
     History,
     Users,
+    X,
 } from "lucide-react";
 
 import { useAuth } from "../../features/auth/context/auth.context";
+import { getPermissions } from "../../lib/permissions";
+import { useLayout } from "../../shared/contexts/LayoutContext";
 
 const menuItems = [
-    {
-        label: "Dashboard",
-        path: "/dashboard",
-        icon: LayoutDashboard,
-    },
-    {
-        label: "Products",
-        path: "/products",
-        icon: Package,
-    },
-    {
-        label: "Categories",
-        path: "/categories",
-        icon: Tags,
-    },
-    {
-        label: "Units",
-        path: "/units",
-        icon: Ruler,
-    },
-    {
-        label: "Warehouses",
-        path: "/warehouses",
-        icon: Warehouse,
-    },
-    {
-        label: "Inventory",
-        path: "/inventory",
-        icon: Boxes,
-    },
-    {
-        label: "Stock In",
-        path: "/stock-in",
-        icon: ArrowDownToLine,
-    },
-    {
-        label: "Stock Out",
-        path: "/stock-out",
-        icon: ArrowUpFromLine,
-    },
-    {
-        label: "Stock Adjustment",
-        path: "/stock-adjustments",
-        icon: ClipboardList,
-    },
-    {
-        label: "Stock Transfer",
-        path: "/stock-transfers",
-        icon: ArrowLeftRight,
-    },
-    {
-        label: "Stock Transactions",
-        path: "/transactions",
-        icon: History,
-    },
+    { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+    { label: "Products", path: "/products", icon: Package },
+    { label: "Categories", path: "/categories", icon: Tags },
+    { label: "Units", path: "/units", icon: Ruler },
+    { label: "Warehouses", path: "/warehouses", icon: Warehouse },
+    { label: "Inventory", path: "/inventory", icon: Boxes },
+    { label: "Stock In", path: "/stock-in", icon: ArrowDownToLine },
+    { label: "Stock Out", path: "/stock-out", icon: ArrowUpFromLine },
+    { label: "Stock Adjustment", path: "/stock-adjustments", icon: ClipboardList },
+    { label: "Stock Transfer", path: "/stock-transfers", icon: ArrowLeftRight },
+    { label: "Stock Transactions", path: "/transactions", icon: History },
 ];
 
 const Sidebar = () => {
     const { session } = useAuth();
+    const { isSidebarOpen, closeSidebar } = useLayout();
 
-    const isAdmin = session?.user.role === "admin";
+    const permissions = session
+        ? getPermissions(session.user.role)
+        : null;
 
-    const visibleMenuItems = menuItems.filter((item) => {
-        return isAdmin || item.path !== "/users";
-    });
-
-    return (
-        <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
+    const sidebarContent = (
+        <>
             {/* Logo */}
-            <div className="flex h-20 items-center border-b border-slate-200 px-6">
+            <div className="flex h-20 shrink-0 items-center justify-between border-b border-slate-200 px-6">
                 <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
                         <Boxes size={22} />
@@ -101,6 +59,15 @@ const Sidebar = () => {
                         </p>
                     </div>
                 </div>
+
+                <button
+                    type="button"
+                    onClick={closeSidebar}
+                    className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
+                    aria-label="Tutup menu navigasi"
+                >
+                    <X size={20} />
+                </button>
             </div>
 
             {/* Navigation */}
@@ -109,13 +76,14 @@ const Sidebar = () => {
                     Main Menu
                 </p>
 
-                {visibleMenuItems.map((item) => {
+                {menuItems.map((item) => {
                     const Icon = item.icon;
 
                     return (
                         <NavLink
                             key={item.path}
                             to={item.path}
+                            onClick={closeSidebar}
                             className={({ isActive }) =>
                                 `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
                                     isActive
@@ -130,7 +98,7 @@ const Sidebar = () => {
                     );
                 })}
 
-                {isAdmin && (
+                {permissions?.canManageUsers && (
                     <>
                         <div className="my-4 border-t border-slate-200" />
 
@@ -140,6 +108,7 @@ const Sidebar = () => {
 
                         <NavLink
                             to="/users"
+                            onClick={closeSidebar}
                             className={({ isActive }) =>
                                 `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
                                     isActive
@@ -156,12 +125,44 @@ const Sidebar = () => {
             </nav>
 
             {/* Footer */}
-            <div className="border-t border-slate-200 p-4">
+            <div className="shrink-0 border-t border-slate-200 p-4">
                 <p className="text-xs text-slate-400">
                     StockFlow v1.0
                 </p>
             </div>
-        </aside>
+        </>
+    );
+
+    return (
+        <>
+            {/* Desktop Sidebar */}
+            <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+                {sidebarContent}
+            </aside>
+
+            {/* Mobile Backdrop */}
+            {isSidebarOpen && (
+                <button
+                    type="button"
+                    onClick={closeSidebar}
+                    className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+                    aria-label="Tutup menu navigasi"
+                />
+            )}
+
+            {/* Mobile Drawer */}
+            <aside
+                className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-300 lg:hidden ${
+                    isSidebarOpen
+                        ? "translate-x-0"
+                        : "-translate-x-full"
+                }`}
+                aria-label="Navigasi utama"
+                aria-hidden={!isSidebarOpen}
+            >
+                {sidebarContent}
+            </aside>
+        </>
     );
 };
 

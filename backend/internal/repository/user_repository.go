@@ -333,3 +333,28 @@ func (r *UserRepository) UpdateStatusTx(
 
 	return nil
 }
+
+func (r *UserRepository) UpdatePasswordTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	userID int64,
+	passwordHash string,
+) error {
+	commandTag, err := tx.Exec(ctx, `
+        UPDATE users
+        SET
+            password_hash = $1,
+            updated_at = NOW()
+        WHERE id = $2
+    `, passwordHash, userID)
+
+	if err != nil {
+		return err
+	}
+
+	if commandTag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+
+	return nil
+}

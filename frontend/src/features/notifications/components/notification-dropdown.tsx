@@ -12,12 +12,18 @@ interface NotificationDropdownProps {
 }
 
 const formatNotificationDate = (date: string) => {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+        return "-";
+    }
+
     return new Intl.DateTimeFormat("id-ID", {
         day: "numeric",
         month: "short",
         hour: "2-digit",
         minute: "2-digit",
-    }).format(new Date(date));
+    }).format(parsedDate);
 };
 
 const NotificationDropdown = ({
@@ -51,13 +57,13 @@ const NotificationDropdown = ({
 
     return (
         <div
-            className="absolute right-0 top-full z-50 mt-3 w-[calc(100vw-2rem)] max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+            className="absolute right-0 top-full z-50 mt-3 flex max-h-[min(32rem,calc(100dvh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
             role="dialog"
             aria-label="Notification Center"
         >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                <div>
+            <div className="flex shrink-0 items-start justify-between gap-2 border-b border-slate-100 px-3 py-4 sm:px-5">
+                <div className="min-w-0">
                     <h3 className="text-base font-semibold text-slate-900">
                         Notifications
                     </h3>
@@ -74,22 +80,29 @@ const NotificationDropdown = ({
                         unreadCount === 0 ||
                         markAllAsReadMutation.isPending
                     }
-                    className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent"
+                    className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent"
                 >
                     {markAllAsReadMutation.isPending ? (
-                        <LoaderCircle size={14} className="animate-spin" />
+                        <LoaderCircle
+                            size={14}
+                            className="animate-spin"
+                            aria-hidden="true"
+                        />
                     ) : (
-                        <CheckCheck size={14} />
+                        <CheckCheck size={14} aria-hidden="true" />
                     )}
 
-                    Mark all as read
+                    <span>Mark all as read</span>
                 </button>
             </div>
 
             {/* Notification List */}
-            <div className="max-h-[420px] overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 {isLoading ? (
-                    <div className="flex flex-col items-center justify-center gap-2 py-12 text-slate-500">
+                    <div
+                        role="status"
+                        className="flex flex-col items-center justify-center gap-2 py-12 text-slate-500"
+                    >
                         <LoaderCircle
                             size={24}
                             className="animate-spin"
@@ -100,7 +113,7 @@ const NotificationDropdown = ({
                         </p>
                     </div>
                 ) : isError ? (
-                    <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
+                    <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
                         <p className="text-sm text-red-600">
                             Failed to load notifications.
                         </p>
@@ -115,7 +128,7 @@ const NotificationDropdown = ({
                         </button>
                     </div>
                 ) : notifications.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center gap-2 px-5 py-12 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
                         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                             <Package size={22} />
                         </div>
@@ -143,7 +156,10 @@ const NotificationDropdown = ({
                                 !notification.is_read &&
                                 markAsReadMutation.isPending
                             }
-                            className={`flex w-full items-start gap-3 border-b border-slate-100 px-5 py-4 text-left transition hover:bg-slate-50 disabled:cursor-wait ${
+                            aria-label={`${notification.title}. ${notification.message}. ${
+                                notification.is_read ? "Read" : "Unread"
+                            }`}
+                            className={`flex w-full items-start gap-3 border-b border-slate-100 px-3 py-4 text-left transition hover:bg-slate-50 disabled:cursor-wait sm:px-5 ${
                                 notification.is_read
                                     ? "bg-white"
                                     : "bg-blue-50/50"
@@ -156,13 +172,13 @@ const NotificationDropdown = ({
                                         : "bg-blue-100 text-blue-600"
                                 }`}
                             >
-                                <Package size={17} />
+                                <Package size={17} aria-hidden="true" />
                             </div>
 
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-start justify-between gap-2">
                                     <p
-                                        className={`text-sm ${
+                                        className={`break-words text-sm ${
                                             notification.is_read
                                                 ? "font-medium text-slate-700"
                                                 : "font-semibold text-slate-900"
@@ -172,11 +188,14 @@ const NotificationDropdown = ({
                                     </p>
 
                                     {!notification.is_read && (
-                                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600" />
+                                        <span
+                                            className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600"
+                                            aria-hidden="true"
+                                        />
                                     )}
                                 </div>
 
-                                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                                <p className="mt-1 break-words text-xs leading-relaxed text-slate-600">
                                     {notification.message}
                                 </p>
 
@@ -192,7 +211,7 @@ const NotificationDropdown = ({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 px-3 py-3 sm:px-5">
                 <span className="text-xs text-slate-400">
                     Showing {notifications.length} notifications
                 </span>
@@ -202,7 +221,7 @@ const NotificationDropdown = ({
                     onClick={() => refetch()}
                     disabled={isFetching}
                     aria-label="Refresh notifications"
-                    className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
+                    className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
                 >
                     <RefreshCw
                         size={15}

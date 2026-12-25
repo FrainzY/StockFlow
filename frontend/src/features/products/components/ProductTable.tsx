@@ -15,12 +15,20 @@ import SearchInput from "../../../shared/components/SearchInput";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 
 import { useToast } from "../../../shared/hooks/useToast";
+import { useAuth } from "../../auth/context/auth.context";
+import { getPermissions } from "../../../lib/permissions";
 
 interface ProductTableProps {
     onEdit: (product: Product) => void;
 }
 
 const ProductTable = ({ onEdit }: ProductTableProps) => {
+    const { session } = useAuth();
+
+    const canManageMasterData = session
+        ? getPermissions(session.user.role).canManageMasterData
+        : false;
+
     const { showToast } = useToast();
 
     // Confirmation Dialog State
@@ -130,9 +138,9 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
     const totalPages = Math.ceil(total / limit);
 
     return (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <>
             {/* Search */}
-            <div className="border-b border-slate-200 p-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
                 <SearchInput
                     value={search}
                     onChange={(value) => {
@@ -143,161 +151,182 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                 />
             </div>
 
-            {/* Product Table Header */}
-            <div className="flex items-center gap-2 border-b border-slate-200 p-5">
-                <Package size={20} className="text-blue-600" />
-
-                <div>
-                    <h2 className="font-semibold text-slate-900">
-                        Product List
-                    </h2>
-
-                    <p className="text-xs text-slate-500">
-                        Manage products registered in StockFlow.
-                    </p>
-                </div>
-            </div>
-
             {/* Product Table */}
-            <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr>
-                            <th className="px-5 py-3 font-medium">Product</th>
-                            <th className="px-5 py-3 font-medium">SKU</th>
-                            <th className="px-5 py-3 font-medium">Category</th>
-                            <th className="px-5 py-3 font-medium">Unit</th>
-                            <th className="px-5 py-3 font-medium">
-                                Minimum Stock
-                            </th>
-                            <th className="px-5 py-3 font-medium">Status</th>
-                            <th className="px-5 py-3 font-medium">Action</th>
-                        </tr>
-                    </thead>
-
-                    <tbody className="divide-y divide-slate-100">
-                        {isPending ? (
-                            <tr>
-                                <td
-                                    colSpan={7}
-                                    className="px-5 py-8 text-center text-slate-500"
-                                >
-                                    Memuat data produk...
-                                </td>
-                            </tr>
-                        ) : isError ? (
-                            <tr>
-                                <td
-                                    colSpan={7}
-                                    className="px-5 py-8 text-center text-red-600"
-                                >
-                                    Gagal mengambil data produk: {error.message}
-                                </td>
-                            </tr>
-                        ) : products.length === 0 ? (
-                            <tr>
-                                <td colSpan={7} className="p-10 text-center">
-                                    <Package
-                                        size={36}
-                                        className="mx-auto mb-3 text-slate-300"
-                                    />
-
-                                    <p className="font-medium text-slate-700">
-                                        Produk tidak ditemukan
-                                    </p>
-
-                                    <p className="mt-1 text-sm text-slate-500">
-                                        Coba gunakan kata kunci pencarian lain.
-                                    </p>
-                                </td>
-                            </tr>
-                        ) : (
-                            products.map((product) => {
-                                const isActive =
-                                    product.status.toLowerCase() === "active";
-
-                                const category = categories.find(
-                                    (item) => item.id === product.category_id,
-                                );
-
-                                const unit = units.find(
-                                    (item) => item.id === product.unit_id,
-                                );
-
-                                return (
-                                    <tr key={product.id}>
-                                        <td className="px-5 py-4">
-                                            <p className="font-medium text-slate-800">
-                                                {product.name}
-                                            </p>
-
-                                            <p className="text-xs text-slate-500">
-                                                {product.description || "-"}
-                                            </p>
-                                        </td>
-
-                                        <td className="px-5 py-4 text-slate-600">
-                                            {product.sku}
-                                        </td>
-
-                                        <td className="px-5 py-4 text-slate-600">
-                                            {category?.name ??
-                                                `Kategori #${product.category_id}`}
-                                        </td>
-
-                                        <td className="px-5 py-4 text-slate-600">
-                                            {unit
-                                                ? `${unit.name} (${unit.symbol})`
-                                                : `Unit #${product.unit_id}`}
-                                        </td>
-
-                                        <td className="px-5 py-4 text-slate-600">
-                                            {product.min_stock}
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <StatusBadge
-                                                isActive={isActive}
-                                            />
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <ActionButtons
-                                                onEdit={() => onEdit(product)}
-                                                onToggleStatus={() =>
-                                                    handleToggleStatus(
-                                                        product.id,
-                                                        product.name,
-                                                        isActive,
-                                                    )
-                                                }
-                                                isActive={isActive}
-                                                isPending={
-                                                    updateStatusMutation.isPending
-                                                }
-                                            />
-                                        </td>
-                                    </tr>
-                                );
-                            })
-                        )}
-                    </tbody>
-                </table>
-            </div>
-
-            {/* Pagination */}
-            <div className="border-t border-slate-200">
-                <div className="px-5 pt-4">
-                    <p className="text-sm text-slate-500">
-                        Total: {total} products
-                    </p>
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                {/* Table Header */}
+                <div className="border-b border-slate-200 px-4 py-4 sm:px-5">
+                    <h2 className="font-semibold text-slate-800">
+                        Daftar Produk
+                    </h2>
                 </div>
 
-                <Pagination
-                    currentPage={page}
-                    totalPages={Math.max(totalPages, 1)}
-                    onPageChange={setPage}
-                />
+                {/* Loading */}
+                {isPending ? (
+                    <div className="p-10 text-center text-sm text-slate-500">
+                        Memuat data produk...
+                    </div>
+                ) : isError ? (
+                    /* Error */
+                    <div className="p-10 text-center text-sm text-red-500">
+                        Gagal mengambil data produk: {error?.message}
+                    </div>
+                ) : products.length === 0 ? (
+                    /* Empty State */
+                    <div className="p-10 text-center">
+                        <Package
+                            size={36}
+                            className="mx-auto mb-3 text-slate-300"
+                        />
+
+                        <p className="font-medium text-slate-700">
+                            Produk tidak ditemukan
+                        </p>
+
+                        <p className="mt-1 text-sm text-slate-500">
+                            Coba gunakan kata kunci pencarian lain.
+                        </p>
+                    </div>
+                ) : (
+                    /* Responsive Table */
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[850px] text-left text-sm">
+                            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <th className="px-3 py-4 sm:px-5">
+                                        No.
+                                    </th>
+
+                                    <th className="px-3 py-4 sm:px-5">
+                                        Produk
+                                    </th>
+
+                                    <th className="px-3 py-4 sm:px-5">
+                                        SKU
+                                    </th>
+
+                                    <th className="px-3 py-4 sm:px-5">
+                                        Kategori
+                                    </th>
+
+                                    <th className="px-3 py-4 sm:px-5">
+                                        Unit
+                                    </th>
+
+                                    <th className="whitespace-nowrap px-3 py-4 sm:px-5">
+                                        Minimum Stock
+                                    </th>
+
+                                    <th className="px-3 py-4 sm:px-5">
+                                        Status
+                                    </th>
+
+                                    {canManageMasterData && (
+                                        <th className="px-3 py-4 text-right sm:px-5">
+                                            Aksi
+                                        </th>
+                                    )}
+                                </tr>
+                            </thead>
+
+                            <tbody className="divide-y divide-slate-100">
+                                {products.map((product, index) => {
+                                    const isActive =
+                                        product.status.toLowerCase() === "active";
+
+                                    const category = categories.find(
+                                        (item) => item.id === product.category_id,
+                                    );
+
+                                    const unit = units.find(
+                                        (item) => item.id === product.unit_id,
+                                    );
+
+                                    return (
+                                        <tr
+                                            key={product.id}
+                                            className="transition hover:bg-slate-50"
+                                        >
+                                            <td className="whitespace-nowrap px-3 py-4 text-slate-500 sm:px-5">
+                                                {(page - 1) * limit + index + 1}
+                                            </td>
+
+                                            <td className="px-3 py-4 sm:px-5">
+                                                <p className="font-medium text-slate-800">
+                                                    {product.name}
+                                                </p>
+
+                                                <p className="text-xs text-slate-500">
+                                                    {product.description || "-"}
+                                                </p>
+                                            </td>
+
+                                            <td className="whitespace-nowrap px-3 py-4 font-medium text-slate-700 sm:px-5">
+                                                {product.sku}
+                                            </td>
+
+                                            <td className="px-3 py-4 text-slate-600 sm:px-5">
+                                                {category?.name ??
+                                                    `Kategori #${product.category_id}`}
+                                            </td>
+
+                                            <td className="whitespace-nowrap px-3 py-4 text-slate-600 sm:px-5">
+                                                {unit
+                                                    ? `${unit.name} (${unit.symbol})`
+                                                    : `Unit #${product.unit_id}`}
+                                            </td>
+
+                                            <td className="whitespace-nowrap px-3 py-4 text-slate-600 sm:px-5">
+                                                {product.min_stock}
+                                            </td>
+
+                                            <td className="whitespace-nowrap px-3 py-4 sm:px-5">
+                                                <StatusBadge isActive={isActive} />
+                                            </td>
+
+                                            {canManageMasterData && (
+                                                <td className="px-3 py-4 sm:px-5">
+                                                    <div className="flex justify-end">
+                                                        <ActionButtons
+                                                            onEdit={() => onEdit(product)}
+                                                            onToggleStatus={() =>
+                                                                handleToggleStatus(
+                                                                    product.id,
+                                                                    product.name,
+                                                                    isActive,
+                                                                )
+                                                            }
+                                                            isActive={isActive}
+                                                            isPending={
+                                                                updateStatusMutation.isPending
+                                                            }
+                                                        />
+                                                    </div>
+                                                </td>
+                                            )}
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+
+                {/* Pagination */}
+                {!isPending && !isError && products.length > 0 && (
+                    <div className="border-t border-slate-200">
+                        <div className="px-4 pt-4 sm:px-5">
+                            <p className="text-sm text-slate-500">
+                                Menampilkan {products.length} dari {total} products
+                            </p>
+                        </div>
+
+                        <Pagination
+                            currentPage={page}
+                            totalPages={Math.max(totalPages, 1)}
+                            onPageChange={setPage}
+                        />
+                    </div>
+                )}
             </div>
 
             {/* Confirmation Dialog */}
@@ -307,10 +336,10 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                 message={
                     pendingProduct
                         ? `Apakah Anda yakin ingin ${
-                                pendingProduct.isActive
-                                    ? "menonaktifkan"
-                                    : "mengaktifkan"
-                            } produk ${pendingProduct.name}?`
+                            pendingProduct.isActive
+                                ? "menonaktifkan"
+                                : "mengaktifkan"
+                        } produk ${pendingProduct.name}?`
                         : ""
                 }
                 confirmText={
@@ -322,7 +351,7 @@ const ProductTable = ({ onEdit }: ProductTableProps) => {
                 onConfirm={handleConfirmStatusChange}
                 onCancel={handleCloseConfirm}
             />
-        </div>
+        </>
     );
 };
 
