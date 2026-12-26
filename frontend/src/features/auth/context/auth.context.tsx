@@ -1,7 +1,9 @@
 import {
     createContext,
+    useCallback,
     useContext,
     useEffect,
+    useMemo,
     useState,
     type ReactNode,
 } from "react";
@@ -26,24 +28,62 @@ interface AuthContextValue {
     logout: () => Promise<void>;
 }
 
+interface AuthProviderProps {
+    children: ReactNode;
+}
+
 const AUTH_STORAGE_KEY = "stockflow_auth";
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+const removeStoredSession = (): void => {
+    try {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch (error) {
+        console.error("Gagal menghapus session dari storage:", error);
+    }
+};
+
+const isValidStoredSession = (
+    value: unknown,
+): value is AuthSession => {
+    if (typeof value !== "object" || value === null) {
+        return false;
+    }
+
+    const session = value as Record<string, unknown>;
+
+    return (
+        typeof session.accessToken === "string" &&
+        session.accessToken.trim().length > 0 &&
+        typeof session.refreshToken === "string" &&
+        session.refreshToken.trim().length > 0 &&
+        typeof session.user === "object" &&
+        session.user !== null
+    );
+};
 
 const getStoredSession = (): AuthSession | null => {
     try {
         const storedSession = localStorage.getItem(AUTH_STORAGE_KEY);
 
-        return storedSession ? JSON.parse(storedSession) as AuthSession : null;
+        if (!storedSession) {
+            return null;
+        }
+
+        const parsedSession: unknown = JSON.parse(storedSession);
+
+        if (!isValidStoredSession(parsedSession)) {
+            removeStoredSession();
+            return null;
+        }
+
+        return parsedSession;
     } catch {
-        localStorage.removeItem(AUTH_STORAGE_KEY);
+        removeStoredSession();
         return null;
     }
 };
-
-interface AuthProviderProps {
-    children: ReactNode;
-}
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
     const [session, setSessionState] = useState<AuthSession | null>(
@@ -52,7 +92,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
     useEffect(() => {
         const handleSessionExpired = () => {
-            localStorage.removeItem(AUTH_STORAGE_KEY);
+            removeStoredSession();
             setSessionState(null);
         };
 
@@ -69,7 +109,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         };
     }, []);
 
-    const setSession = (data: LoginResponse) => {
+    const setSession = useCallback((data: LoginResponse) => {
         const newSession: AuthSession = {
             accessToken: data.access_token,
             refreshToken: data.refresh_token,
@@ -82,42 +122,49 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         );
 
         setSessionState(newSession);
-    };
+    }, []);
 
-    const logout = async () => {
-        const refreshToken = session?.refreshToken;
+    const logout = useCallback(async () => {
+        const currentSession = session;
 
+        // Langsung akhiri session di sisi frontend.
+        removeStoredSession();
+        setSessionState(null);
+
+        // Setelah itu, cabut refresh token di backend.
         try {
-            if (refreshToken) {
-                await logoutService(refreshToken);
+            if (currentSession?.refreshToken) {
+                await logoutService(currentSession.refreshToken);
             }
         } catch (error) {
             console.error("Gagal mencabut refresh token:", error);
-        } finally {
-            localStorage.removeItem(AUTH_STORAGE_KEY);
-            setSessionState(null);
         }
-    };
+    }, [session]);
+
+    const contextValue = useMemo<AuthContextValue>(
+        () => ({
+            session,
+            isAuthenticated: session !== null,
+            setSession,
+            logout,
+        }),
+        [session, setSession, logout],
+    );
 
     return (
-        <AuthContext.Provider
-            value={{
-                session,
-                isAuthenticated: Boolean(session?.accessToken),
-                setSession,
-                logout,
-            }}
-        >
+        <AuthContext.Provider value={contextValue}>
             {children}
         </AuthContext.Provider>
     );
 };
 
-export const useAuth = () => {
+export const useAuth = (): AuthContextValue => {
     const context = useContext(AuthContext);
 
     if (!context) {
-        throw new Error("useAuth harus digunakan di dalam AuthProvider");
+        throw new Error(
+            "useAuth harus digunakan di dalam AuthProvider",
+        );
     }
 
     return context;

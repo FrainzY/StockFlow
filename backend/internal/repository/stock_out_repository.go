@@ -99,7 +99,7 @@ func (r *StockOutRepository) Create(
 		return 0, fmt.Errorf("gagal memulai transaksi: %w", err)
 	}
 
-	defer tx.Rollback(ctx)
+	defer tx.Rollback(context.Background())
 
 	// 1. Lock and validate source warehouse.
 	var warehouseStatus string

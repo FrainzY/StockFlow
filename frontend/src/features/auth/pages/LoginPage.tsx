@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Boxes, LoaderCircle, LogIn } from "lucide-react";
 
 import { useLogin } from "../hooks/useLogin";
@@ -8,11 +8,15 @@ import { useAuth } from "../context/auth.context";
 
 const LoginPage = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+
     const loginMutation = useLogin();
     const { setSession } = useAuth();
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+
+    const from = location.state?.from?.pathname ?? "/dashboard";
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -27,7 +31,7 @@ const LoginPage = () => {
             {
                 onSuccess: (data) => {
                     setSession(data);
-                    navigate("/dashboard", { replace: true });
+                    navigate(from, { replace: true });
                 },
             },
         );
@@ -36,7 +40,6 @@ const LoginPage = () => {
     return (
         <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
             <div className="w-full max-w-md">
-
                 {/* Brand */}
                 <div className="mb-8 text-center">
                     <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-200">
@@ -65,7 +68,6 @@ const LoginPage = () => {
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-5">
-
                         {/* Email */}
                         <div>
                             <label
@@ -162,7 +164,6 @@ const LoginPage = () => {
                 <p className="mt-8 text-center text-xs text-slate-400">
                     StockFlow Inventory Management System
                 </p>
-
             </div>
         </main>
     );

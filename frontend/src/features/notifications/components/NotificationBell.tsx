@@ -28,11 +28,11 @@ const NotificationBell = () => {
             }
         };
 
-        document.addEventListener("mousedown", handleClickOutside);
+        document.addEventListener("pointerdown", handleClickOutside);
         document.addEventListener("keydown", handleEscape);
 
         return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("pointerdown", handleClickOutside);
             document.removeEventListener("keydown", handleEscape);
         };
     }, []);
@@ -45,6 +45,7 @@ const NotificationBell = () => {
                 aria-label={`Notifications, ${unreadCount} unread`}
                 aria-expanded={isOpen}
                 aria-haspopup="dialog"
+                aria-controls="notification-dropdown"
                 className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
             >
                 <Bell size={20} aria-hidden="true" />

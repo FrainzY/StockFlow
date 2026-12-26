@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { NavLink } from "react-router-dom";
 import {
     LayoutDashboard,
@@ -41,6 +42,23 @@ const Sidebar = () => {
         ? getPermissions(session.user.role)
         : null;
 
+    // Menutup mobile drawer menggunakan tombol Escape.
+    useEffect(() => {
+        if (!isSidebarOpen) return;
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                closeSidebar();
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [isSidebarOpen, closeSidebar]);
+
     const sidebarContent = (
         <>
             {/* Logo */}
@@ -71,7 +89,10 @@ const Sidebar = () => {
             </div>
 
             {/* Navigation */}
-            <nav className="flex-1 space-y-1 overflow-y-auto px-4 py-6">
+            <nav
+                className="flex-1 space-y-1 overflow-y-auto px-4 py-6"
+                aria-label="Menu utama"
+            >
                 <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Main Menu
                 </p>
@@ -83,6 +104,7 @@ const Sidebar = () => {
                         <NavLink
                             key={item.path}
                             to={item.path}
+                            end={item.path === "/dashboard"}
                             onClick={closeSidebar}
                             className={({ isActive }) =>
                                 `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
@@ -159,6 +181,7 @@ const Sidebar = () => {
                 }`}
                 aria-label="Navigasi utama"
                 aria-hidden={!isSidebarOpen}
+                inert={!isSidebarOpen}
             >
                 {sidebarContent}
             </aside>

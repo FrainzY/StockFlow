@@ -1,4 +1,4 @@
-import { CheckCheck, LoaderCircle, Package, RefreshCw } from "lucide-react";
+import { CheckCheck, LoaderCircle, Package, RefreshCw, X } from "lucide-react";
 
 import {
     useMarkAllNotificationsAsRead,
@@ -57,6 +57,7 @@ const NotificationDropdown = ({
 
     return (
         <div
+            id="notification-dropdown"
             className="absolute right-0 top-full z-50 mt-3 flex max-h-[min(32rem,calc(100dvh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
             role="dialog"
             aria-label="Notification Center"
@@ -68,32 +69,46 @@ const NotificationDropdown = ({
                         Notifications
                     </h3>
 
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p
+                        className="mt-0.5 text-xs text-slate-500"
+                        aria-live="polite"
+                    >
                         {unreadCount} unread notifications
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={handleMarkAllAsRead}
-                    disabled={
-                        unreadCount === 0 ||
-                        markAllAsReadMutation.isPending
-                    }
-                    className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent"
-                >
-                    {markAllAsReadMutation.isPending ? (
-                        <LoaderCircle
-                            size={14}
-                            className="animate-spin"
-                            aria-hidden="true"
-                        />
-                    ) : (
-                        <CheckCheck size={14} aria-hidden="true" />
-                    )}
+                <div className="flex shrink-0 items-center gap-1">
+                    <button
+                        type="button"
+                        onClick={handleMarkAllAsRead}
+                        disabled={
+                            unreadCount === 0 ||
+                            markAllAsReadMutation.isPending
+                        }
+                        className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent"
+                    >
+                        {markAllAsReadMutation.isPending ? (
+                            <LoaderCircle
+                                size={14}
+                                className="animate-spin"
+                                aria-hidden="true"
+                            />
+                        ) : (
+                            <CheckCheck size={14} aria-hidden="true" />
+                        )}
 
-                    <span>Mark all as read</span>
-                </button>
+                        <span>Mark all as read</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close notifications"
+                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                    >
+                        <X size={18} aria-hidden="true" />
+                    </button>
+                </div>
             </div>
 
             {/* Notification List */}
@@ -153,8 +168,8 @@ const NotificationDropdown = ({
                                 )
                             }
                             disabled={
-                                !notification.is_read &&
-                                markAsReadMutation.isPending
+                                markAsReadMutation.isPending &&
+                                markAsReadMutation.variables === notification.id
                             }
                             aria-label={`${notification.title}. ${notification.message}. ${
                                 notification.is_read ? "Read" : "Unread"
@@ -226,6 +241,7 @@ const NotificationDropdown = ({
                     <RefreshCw
                         size={15}
                         className={isFetching ? "animate-spin" : ""}
+                        aria-hidden="true"
                     />
                 </button>
             </div>
@@ -234,9 +250,10 @@ const NotificationDropdown = ({
             <button
                 type="button"
                 onClick={onClose}
-                className="sr-only"
+                aria-label="Close notifications"
+                className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
             >
-                Close notifications
+                <X size={18} aria-hidden="true" />
             </button>
         </div>
     );

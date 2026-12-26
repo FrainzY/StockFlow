@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { LogOut, UserRound, Menu } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -10,9 +11,19 @@ const Header = () => {
     const { session, logout } = useAuth();
     const { isSidebarOpen, openSidebar } = useLayout();
 
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+
     const handleLogout = async () => {
-        await logout();
-        navigate("/login", { replace: true });
+        if (isLoggingOut) return;
+
+        setIsLoggingOut(true);
+
+        try {
+            await logout();
+            navigate("/login", { replace: true });
+        } finally {
+            setIsLoggingOut(false);
+        }
     };
 
     return (
@@ -68,11 +79,14 @@ const Header = () => {
                 <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-2 py-2 text-sm font-medium text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 sm:px-3"
+                    disabled={isLoggingOut}
+                    className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-2 py-2 text-sm font-medium text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60 sm:px-3"
                     aria-label="Logout"
                 >
                     <LogOut size={17} />
-                    <span className="hidden sm:inline">Logout</span>
+                    <span className="hidden sm:inline">
+                        {isLoggingOut ? "Logging out..." : "Logout"}
+                    </span>
                 </button>
             </div>
         </header>
