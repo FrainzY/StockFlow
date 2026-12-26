@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"time"
 
+	docs "stockflow/backend/docs"
+
 	"stockflow/backend/internal/config"
 	"stockflow/backend/internal/database"
 	"stockflow/backend/internal/handler"
@@ -23,6 +25,20 @@ const (
 	shutdownTimeout = 10 * time.Second
 )
 
+// @title StockFlow API
+// @version 1.0
+// @description REST API documentation for StockFlow Inventory & Warehouse Management System.
+// @termsOfService http://swagger.io/terms/
+
+// @contact.name StockFlow Development
+
+// @BasePath /api/v1
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Enter your JWT token using this format: Bearer <your_access_token>
+
 func main() {
 	if err := run(); err != nil {
 		log.Fatalf("aplikasi berhenti: %v", err)
@@ -34,6 +50,12 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("gagal memuat konfigurasi: %w", err)
 	}
+
+	docs.SwaggerInfo.Title = "StockFlow API"
+	docs.SwaggerInfo.Version = "1.0"
+	docs.SwaggerInfo.Description = "REST API documentation for StockFlow Inventory & Warehouse Management System."
+	docs.SwaggerInfo.Host = "localhost:" + cfg.AppPort
+	docs.SwaggerInfo.BasePath = "/api/v1"
 
 	db, err := database.NewPostgresPool(cfg)
 	if err != nil {

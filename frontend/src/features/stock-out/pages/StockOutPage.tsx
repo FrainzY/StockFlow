@@ -9,8 +9,8 @@ import StockOutDetailModal from "../components/StockOutDetailModal";
 import StockOutFormModal from "../components/StockOutFormModal";
 import StockOutTable from "../components/StockOutTable";
 
-import { useAuth } from "../../auth/context/auth.context";
 import { getPermissions } from "../../../lib/permissions";
+import { useAuth } from "../../auth/context/useAuth";
 
 const StockOutPage = () => {
     const { session } = useAuth();

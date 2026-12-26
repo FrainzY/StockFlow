@@ -12,6 +12,9 @@ import (
 	"stockflow/backend/internal/middleware"
 	"stockflow/backend/internal/repository"
 	"stockflow/backend/internal/service"
+
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 func New(
@@ -70,6 +73,9 @@ func New(
 		},
 		AllowCredentials: false,
 	}))
+
+	// Swagger Documentation
+	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	loginLimiter := middleware.NewRateLimiter(5, time.Minute)
 	forgotPasswordLimiter := middleware.NewRateLimiter(3, time.Minute)

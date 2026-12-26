@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"net"
+	"net/url"
 	"os"
 
 	"github.com/golang-migrate/migrate/v4"
@@ -14,65 +16,141 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	// Load environment variables from the project root.
 	if err := godotenv.Load("../.env"); err != nil {
-		log.Fatalf("Error loading .env file: %v", err)
+		return fmt.Errorf("failed to load .env file: %w", err)
 	}
 
-	dsn := fmt.Sprintf(
-		"postgres://%s:%s@%s:%s/%s?sslmode=disable",
-		os.Getenv("POSTGRES_USER"),
-		os.Getenv("POSTGRES_PASSWORD"),
-		os.Getenv("POSTGRES_HOST"),
-		os.Getenv("POSTGRES_PORT"),
-		os.Getenv("POSTGRES_DB"),
-	)
+	if len(os.Args) < 2 {
+		return fmt.Errorf(
+			"usage: %s <up|down|version>",
+			os.Args[0],
+		)
+	}
 
-	db, err := sql.Open("pgx", dsn)
+	command := os.Args[1]
+
+	if command != "up" && command != "down" && command != "version" {
+		return fmt.Errorf(
+			"unknown command %q: use up, down, or version",
+			command,
+		)
+	}
+
+	// Read database configuration.
+	host := getEnv("POSTGRES_HOST", "localhost")
+	port := getEnv("POSTGRES_PORT", "5432")
+	database := os.Getenv("POSTGRES_DB")
+	username := os.Getenv("POSTGRES_USER")
+	password := os.Getenv("POSTGRES_PASSWORD")
+	sslMode := getEnv("POSTGRES_SSLMODE", "disable")
+
+	if database == "" || username == "" || password == "" {
+		return fmt.Errorf("database configuration is incomplete")
+	}
+
+	// Build a URL-safe PostgreSQL DSN.
+	dsnURL := url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(username, password),
+		Host:   net.JoinHostPort(host, port),
+		Path:   database,
+	}
+
+	query := dsnURL.Query()
+	query.Set("sslmode", sslMode)
+	dsnURL.RawQuery = query.Encode()
+
+	db, err := sql.Open("pgx", dsnURL.String())
 	if err != nil {
-		log.Fatalf("Error opening database: %v", err)
+		return fmt.Errorf("failed to open database: %w", err)
 	}
 	defer db.Close()
 
-	driver, err := postgres.WithInstance(db, &postgres.Config{})
+	if err := db.Ping(); err != nil {
+		return fmt.Errorf("failed to connect to database: %w", err)
+	}
+
+	driver, err := postgres.WithInstance(
+		db,
+		&postgres.Config{},
+	)
 	if err != nil {
-		log.Fatalf("Error creating database driver: %v", err)
+		return fmt.Errorf("failed to create migration driver: %w", err)
 	}
 
 	source, err := (&file.File{}).Open("file://migrations")
 	if err != nil {
-		log.Fatalf("Error opening migration source: %v", err)
+		return fmt.Errorf("failed to open migration source: %w", err)
 	}
 
-	m, err := migrate.NewWithInstance("file", source, "postgres", driver)
+	m, err := migrate.NewWithInstance(
+		"file",
+		source,
+		"postgres",
+		driver,
+	)
 	if err != nil {
-		log.Fatalf("Error creating migrate instance: %v", err)
+		return fmt.Errorf("failed to create migration instance: %w", err)
 	}
+	defer func() {
+		sourceErr, databaseErr := m.Close()
 
-	if len(os.Args) < 2 {
-		log.Fatalf("Usage: %s <up|down|version>", os.Args[0])
-	}
+		if sourceErr != nil {
+			log.Printf("failed to close migration source: %v", sourceErr)
+		}
 
-	switch os.Args[1] {
+		if databaseErr != nil {
+			log.Printf("failed to close migration database: %v", databaseErr)
+		}
+	}()
+
+	switch command {
 	case "up":
 		err = m.Up()
+
 	case "down":
 		err = m.Down()
-	case "version":
-		var version uint
-		var dirty bool
-		version, dirty, err = m.Version()
 
-		if err == nil {
-			fmt.Printf("Version: %d, Dirty: %t\n", version, dirty)
-			return
+	case "version":
+		version, dirty, versionErr := m.Version()
+		if versionErr != nil {
+			if versionErr == migrate.ErrNilVersion {
+				return fmt.Errorf("no migration has been applied yet")
+			}
+
+			return fmt.Errorf("failed to get migration version: %w", versionErr)
 		}
-	default:
-		log.Fatal("Unknown command. Use up, down, or version.")
+
+		fmt.Printf("Version: %d, Dirty: %t\n", version, dirty)
+		return nil
 	}
 
 	if err != nil && err != migrate.ErrNoChange {
-		log.Fatalf("Migration failed: %v", err)
+		return fmt.Errorf("migration %s failed: %w", command, err)
 	}
 
-	fmt.Println("Migration completed successfully")
+	if err == migrate.ErrNoChange {
+		fmt.Println("Database is already up to date")
+		return nil
+	}
+
+	fmt.Printf("Migration %s completed successfully\n", command)
+	return nil
+}
+
+func getEnv(key, fallback string) string {
+	value := os.Getenv(key)
+
+	if value == "" {
+		return fallback
+	}
+
+	return value
 }

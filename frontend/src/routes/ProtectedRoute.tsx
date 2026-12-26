@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
-import { useAuth } from "../features/auth/context/auth.context";
 import type { User } from "../features/auth/types/auth.types";
+import { useAuth } from "../features/auth/context/useAuth";
 
 type UserRole = User["role"];
 

@@ -24,28 +24,24 @@ export const getTransactionDetail = async (
     type: TransactionType,
     id: number,
 ): Promise<TransactionDetailResponse> => {
-    let endpoint = "";
+    const endpoint = (() => {
+        switch (type) {
+            case "IN":
+                return `/stock-in/${id}`;
 
-    switch (type) {
-        case "IN":
-            endpoint = `/stock-in/${id}`;
-            break;
+            case "OUT":
+                return `/stock-out/${id}`;
 
-        case "OUT":
-            endpoint = `/stock-out/${id}`;
-            break;
+            case "ADJUSTMENT":
+                return `/stock-adjustments/${id}`;
 
-        case "ADJUSTMENT":
-            endpoint = `/stock-adjustments/${id}`;
-            break;
+            case "TRANSFER":
+                return `/stock-transfers/${id}`;
 
-        case "TRANSFER":
-            endpoint = `/stock-transfers/${id}`;
-            break;
-
-        default:
-            throw new Error("Jenis transaksi tidak valid.");
-    }
+            default:
+                throw new Error("Jenis transaksi tidak valid.");
+        }
+    })();
 
     const response = await api.get<TransactionDetailResponse>(
         endpoint,

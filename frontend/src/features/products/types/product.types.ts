@@ -11,15 +11,22 @@ export interface Product {
     status: ProductStatus;
 }
 
-export interface ProductMeta {
+export interface ProductsParams {
+    page?: number;
+    limit?: number;
+    search?: string;
+}
+
+export interface ProductPagination {
     limit: number;
     page: number;
     total: number;
+    total_pages: number;
 }
 
 export interface ProductApiResponse<T> {
     data: T;
-    meta: ProductMeta;
+    pagination: ProductPagination;
     status: string;
 }
 

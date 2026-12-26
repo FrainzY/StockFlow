@@ -7,7 +7,7 @@ import {
     X,
 } from "lucide-react";
 
-import type { ToastMessage } from "../contexts/ToastContext";
+import type { ToastMessage } from "../contexts/toast-context";
 
 interface ToastProps {
     toast: ToastMessage;

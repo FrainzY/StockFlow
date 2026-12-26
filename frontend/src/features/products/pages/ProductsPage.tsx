@@ -9,7 +9,6 @@ import { useUnits } from "../../units/hooks/useUnits";
 import { useUpdateProductStatus } from "../hooks/useUpdateProductStatus";
 
 import { getPermissions } from "../../../lib/permissions";
-import { useAuth } from "../../auth/context/auth.context";
 
 import { useToast } from "../../../shared/hooks/useToast";
 
@@ -18,6 +17,7 @@ import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 
 import ProductTable from "../components/ProductTable";
 import ProductFormModal from "../components/ProductFormModal";
+import { useAuth } from "../../auth/context/useAuth";
 
 const ProductsPage = () => {
     // Authentication & Permissions
@@ -84,9 +84,8 @@ const ProductsPage = () => {
 
     // Product Data
     const products = data?.products ?? [];
-    const total = data?.meta.total ?? 0;
-
-    const totalPages = Math.ceil(total / limit);
+    const total = data?.pagination.total ?? 0;
+    const totalPages = data?.pagination.total_pages ?? 0;
 
     // Open Add Product Modal
     const handleAdd = () => {

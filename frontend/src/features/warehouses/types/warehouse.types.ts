@@ -6,16 +6,23 @@ export interface Warehouse {
     status: string;
 }
 
-export interface WarehouseMeta {
+export interface WarehouseListParams {
+    page: number;
+    limit: number;
+    search?: string;
+}
+
+export interface WarehousePagination {
     page: number;
     limit: number;
     total: number;
+    total_pages: number;
 }
 
 export interface WarehouseApiResponse<T> {
     status: string;
     data: T;
-    meta: WarehouseMeta;
+    pagination: WarehousePagination;
 }
 
 export interface CreateWarehouseRequest {

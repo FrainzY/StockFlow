@@ -22,7 +22,55 @@ func NewNotificationHandler(
 	}
 }
 
-// GetAll mengambil daftar notifikasi milik user yang sedang login.
+type NotificationListSuccessResponse struct {
+	Status     string `json:"status" example:"success"`
+	Message    string `json:"message" example:"Notifikasi berhasil diambil"`
+	Data       any    `json:"data"`
+	Pagination struct {
+		Total  int64 `json:"total" example:"15"`
+		Limit  int   `json:"limit" example:"10"`
+		Offset int   `json:"offset" example:"0"`
+	} `json:"pagination"`
+}
+
+type NotificationUnreadCountSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message" example:"Jumlah notifikasi belum dibaca berhasil diambil"`
+	Data    struct {
+		UnreadCount int64 `json:"unread_count" example:"5"`
+	} `json:"data"`
+}
+
+type NotificationMarkAllReadSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message" example:"Seluruh notifikasi berhasil ditandai sebagai dibaca"`
+	Data    struct {
+		UpdatedCount int64 `json:"updated_count" example:"5"`
+	} `json:"data"`
+}
+
+type NotificationSimpleSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message" example:"Notifikasi berhasil ditandai sebagai dibaca"`
+}
+
+type NotificationErrorResponse struct {
+	Status  string `json:"status" example:"error"`
+	Message string `json:"message" example:"Notifikasi tidak ditemukan atau sudah dibaca"`
+}
+
+// GetAll godoc
+// @Summary Get user notifications
+// @Description Retrieve notifications belonging to the authenticated user, with pagination.
+// @Tags Notifications
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Page number" default(1) minimum(1)
+// @Param limit query int false "Items per page" default(10) minimum(1) maximum(100)
+// @Success 200 {object} NotificationListSuccessResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} NotificationErrorResponse
+// @Router /notifications [get]
 func (h *NotificationHandler) GetAll(c *gin.Context) {
 	userID, ok := getNotificationUserID(c)
 	if !ok {
@@ -65,7 +113,16 @@ func (h *NotificationHandler) GetAll(c *gin.Context) {
 	})
 }
 
-// GetUnreadCount mengambil jumlah notifikasi yang belum dibaca.
+// GetUnreadCount godoc
+// @Summary Get unread notification count
+// @Description Retrieve the number of unread notifications belonging to the authenticated user.
+// @Tags Notifications
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} NotificationUnreadCountSuccessResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} NotificationErrorResponse
+// @Router /notifications/unread-count [get]
 func (h *NotificationHandler) GetUnreadCount(c *gin.Context) {
 	userID, ok := getNotificationUserID(c)
 	if !ok {
@@ -102,7 +159,19 @@ func (h *NotificationHandler) GetUnreadCount(c *gin.Context) {
 	)
 }
 
-// MarkAsRead menandai satu notifikasi sebagai sudah dibaca.
+// MarkAsRead godoc
+// @Summary Mark a notification as read
+// @Description Mark one notification belonging to the authenticated user as read. Returns 404 if the notification does not exist, belongs to another user, or has already been read.
+// @Tags Notifications
+// @Security BearerAuth
+// @Produce json
+// @Param id path int true "Notification ID"
+// @Success 200 {object} NotificationSimpleSuccessResponse
+// @Failure 400 {object} NotificationErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 404 {object} NotificationErrorResponse
+// @Failure 500 {object} NotificationErrorResponse
+// @Router /notifications/{id}/read [patch]
 func (h *NotificationHandler) MarkAsRead(c *gin.Context) {
 	userID, ok := getNotificationUserID(c)
 	if !ok {
@@ -157,7 +226,16 @@ func (h *NotificationHandler) MarkAsRead(c *gin.Context) {
 	)
 }
 
-// MarkAllAsRead menandai seluruh notifikasi user sebagai sudah dibaca.
+// MarkAllAsRead godoc
+// @Summary Mark all notifications as read
+// @Description Mark all unread notifications belonging to the authenticated user as read.
+// @Tags Notifications
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} NotificationMarkAllReadSuccessResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} NotificationErrorResponse
+// @Router /notifications/read-all [patch]
 func (h *NotificationHandler) MarkAllAsRead(c *gin.Context) {
 	userID, ok := getNotificationUserID(c)
 	if !ok {
@@ -194,7 +272,7 @@ func (h *NotificationHandler) MarkAllAsRead(c *gin.Context) {
 	)
 }
 
-// Mengambil user_id yang sebelumnya disimpan oleh AuthMiddleware.
+// getNotificationUserID retrieves the user_id stored by AuthMiddleware.
 func getNotificationUserID(c *gin.Context) (int64, bool) {
 	value, exists := c.Get("user_id")
 	if !exists {

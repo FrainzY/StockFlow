@@ -2,9 +2,9 @@ import { useState } from "react";
 import { LogOut, UserRound, Menu } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { useAuth } from "../../features/auth/context/auth.context";
 import NotificationBell from "../../features/notifications/components/NotificationBell";
-import { useLayout } from "../../shared/contexts/LayoutContext";
+import { useAuth } from "../../features/auth/context/useAuth";
+import { useLayout } from "../../shared/contexts/useLayout";
 
 const Header = () => {
     const navigate = useNavigate();

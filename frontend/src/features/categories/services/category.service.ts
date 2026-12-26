@@ -3,29 +3,13 @@ import api from "../../../lib/api";
 import type {
     Category,
     CategoryApiResponse,
-    CategoryMeta,
     CreateCategoryRequest,
     UpdateCategoryRequest,
     UpdateCategoryStatusRequest,
+    GetCategoriesParams,
+    GetCategoriesResponse,
+    CategoryResponse
 } from "../types/category.types";
-
-interface GetCategoriesParams {
-    page: number;
-    limit: number;
-    search: string;
-}
-
-interface GetCategoriesResponse {
-    status: string;
-    data: Category[];
-    meta: CategoryMeta;
-}
-
-interface CategoryResponse {
-    status: string;
-    message?: string;
-    data: Category;
-}
 
 export const getCategories = async (
     params: GetCategoriesParams

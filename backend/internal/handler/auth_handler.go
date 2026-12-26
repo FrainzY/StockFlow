@@ -25,24 +25,65 @@ func NewAuthHandler(
 	}
 }
 
+// Request DTOs
+
 type loginRequest struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required,max=72"`
+	Email    string `json:"email" binding:"required,email" example:"admin@stockflow.com"`
+	Password string `json:"password" binding:"required,max=72" example:"SecurePassword123"`
 }
 
 type refreshRequest struct {
-	RefreshToken string `json:"refresh_token" binding:"required,max=4096"`
+	RefreshToken string `json:"refresh_token" binding:"required,max=4096" example:"your_refresh_token"`
 }
 
 type forgotPasswordRequest struct {
-	Email string `json:"email" binding:"required,email"`
+	Email string `json:"email" binding:"required,email" example:"admin@stockflow.com"`
 }
 
 type resetPasswordRequest struct {
-	Token       string `json:"token" binding:"required,max=64"`
-	NewPassword string `json:"new_password" binding:"required"`
+	Token       string `json:"token" binding:"required,max=64" example:"your_password_reset_token"`
+	NewPassword string `json:"new_password" binding:"required" example:"NewSecurePassword123"`
 }
 
+// Swagger Response DTOs
+
+// AuthErrorResponse represents an authentication API error.
+type AuthErrorResponse struct {
+	Status  string `json:"status" example:"error"`
+	Message string `json:"message" example:"Email atau password salah"`
+}
+
+// AuthTokenSuccessResponse represents a successful login or refresh response.
+type AuthTokenSuccessResponse struct {
+	Status string                `json:"status" example:"success"`
+	Data   service.LoginResponse `json:"data"`
+}
+
+// AuthUserSuccessResponse represents a successful current-user response.
+type AuthUserSuccessResponse struct {
+	Status string           `json:"status" example:"success"`
+	Data   service.UserInfo `json:"data"`
+}
+
+// AuthSimpleSuccessResponse represents a successful operation without data.
+type AuthSimpleSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message,omitempty" example:"Logout berhasil"`
+}
+
+// Login godoc
+// @Summary User login
+// @Description Authenticate user using email and password. Returns access token and refresh token.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body loginRequest true "Login credentials"
+// @Success 200 {object} AuthTokenSuccessResponse
+// @Failure 400 {object} AuthErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 500 {object} AuthErrorResponse
+// @Router /auth/login [post]
 func (h *AuthHandler) Login(c *gin.Context) {
 	var request loginRequest
 
@@ -82,6 +123,19 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	)
 }
 
+// Refresh godoc
+// @Summary Refresh access token
+// @Description Generate a new access token and refresh token using a valid refresh token. The old refresh token will be revoked.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body refreshRequest true "Refresh token"
+// @Success 200 {object} AuthTokenSuccessResponse
+// @Failure 400 {object} AuthErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 500 {object} AuthErrorResponse
+// @Router /auth/refresh [post]
 func (h *AuthHandler) Refresh(c *gin.Context) {
 	var request refreshRequest
 
@@ -111,6 +165,17 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 	)
 }
 
+// Logout godoc
+// @Summary User logout
+// @Description Revoke the provided refresh token. An already invalid or revoked token is treated as a successful logout.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body refreshRequest true "Refresh token"
+// @Success 200 {object} AuthSimpleSuccessResponse
+// @Failure 400 {object} AuthErrorResponse
+// @Failure 500 {object} AuthErrorResponse
+// @Router /auth/logout [post]
 func (h *AuthHandler) Logout(c *gin.Context) {
 	var request refreshRequest
 
@@ -140,6 +205,17 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	)
 }
 
+// ForgotPassword godoc
+// @Summary Request password reset
+// @Description Send password reset instructions if the email is registered. The response does not reveal whether the email exists.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body forgotPasswordRequest true "Registered email address"
+// @Success 200 {object} AuthSimpleSuccessResponse
+// @Failure 400 {object} AuthErrorResponse
+// @Failure 500 {object} AuthErrorResponse
+// @Router /auth/forgot-password [post]
 func (h *AuthHandler) ForgotPassword(c *gin.Context) {
 	var request forgotPasswordRequest
 
@@ -176,6 +252,17 @@ func (h *AuthHandler) ForgotPassword(c *gin.Context) {
 	)
 }
 
+// ResetPassword godoc
+// @Summary Reset user password
+// @Description Reset password using a valid password reset token. The new password must contain 8 to 72 bytes.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body resetPasswordRequest true "Reset password information"
+// @Success 200 {object} AuthSimpleSuccessResponse
+// @Failure 400 {object} AuthErrorResponse
+// @Failure 500 {object} AuthErrorResponse
+// @Router /auth/reset-password [post]
 func (h *AuthHandler) ResetPassword(c *gin.Context) {
 	var request resetPasswordRequest
 
@@ -270,6 +357,18 @@ func (h *AuthHandler) handleAuthError(c *gin.Context, err error) {
 	}
 }
 
+// Me godoc
+// @Summary Get current authenticated user
+// @Description Retrieve information about the currently authenticated user.
+// @Tags Authentication
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} AuthUserSuccessResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 404 {object} AuthErrorResponse
+// @Failure 500 {object} AuthErrorResponse
+// @Router /auth/me [get]
 func (h *AuthHandler) Me(c *gin.Context) {
 	userIDValue, exists := c.Get("user_id")
 	if !exists {

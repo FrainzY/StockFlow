@@ -28,33 +28,33 @@ func NewUserHandler(
 // Request DTO
 
 type createUserRequest struct {
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Password string `json:"password"`
-	Role     string `json:"role"`
-	Status   string `json:"status"`
+	Name     string `json:"name" binding:"required" example:"John Doe"`
+	Email    string `json:"email" binding:"required,email" example:"john@example.com"`
+	Password string `json:"password" binding:"required" example:"StrongPassword123"`
+	Role     string `json:"role" binding:"required" example:"staff" enums:"admin,manager,staff"`
+	Status   string `json:"status" example:"ACTIVE" enums:"ACTIVE,INACTIVE"`
 }
 
 type updateUserRequest struct {
-	Name  string `json:"name"`
-	Email string `json:"email"`
-	Role  string `json:"role"`
+	Name  string `json:"name" binding:"required" example:"John Doe"`
+	Email string `json:"email" binding:"required,email" example:"john@example.com"`
+	Role  string `json:"role" binding:"required" example:"manager" enums:"admin,manager,staff"`
 }
 
 type updateUserStatusRequest struct {
-	Status string `json:"status"`
+	Status string `json:"status" binding:"required" example:"INACTIVE" enums:"ACTIVE,INACTIVE"`
 }
 
 // Response DTO
 // PasswordHash sengaja tidak disertakan.
 
 type userResponse struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	Email     string    `json:"email"`
-	Role      string    `json:"role"`
-	Status    string    `json:"status"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        int64     `json:"id" example:"4"`
+	Name      string    `json:"name" example:"John Doe"`
+	Email     string    `json:"email" example:"john@example.com"`
+	Role      string    `json:"role" example:"staff"`
+	Status    string    `json:"status" example:"ACTIVE"`
+	CreatedAt time.Time `json:"created_at" example:"2026-12-26T09:00:00Z"`
 }
 
 func toUserResponse(user repository.User) userResponse {
@@ -68,7 +68,48 @@ func toUserResponse(user repository.User) userResponse {
 	}
 }
 
-// GET /users
+type UserSuccessResponse struct {
+	Status  string       `json:"status" example:"success"`
+	Message string       `json:"message,omitempty" example:"User berhasil dibuat"`
+	Data    userResponse `json:"data"`
+}
+
+type UserListSuccessResponse struct {
+	Status     string         `json:"status" example:"success"`
+	Data       []userResponse `json:"data"`
+	Pagination struct {
+		Page       int   `json:"page" example:"1"`
+		Limit      int   `json:"limit" example:"10"`
+		Total      int64 `json:"total" example:"25"`
+		TotalPages int64 `json:"total_pages" example:"3"`
+	} `json:"pagination"`
+}
+
+type UserSimpleSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message" example:"Status user berhasil diperbarui"`
+}
+
+type UserErrorResponse struct {
+	Status  string `json:"status" example:"error"`
+	Message string `json:"message" example:"Email sudah digunakan"`
+}
+
+// GetAll godoc
+// @Summary Get all users
+// @Description Retrieve a paginated list of users with optional search. Only administrators can access this endpoint.
+// @Tags Users
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Page number" default(1) minimum(1)
+// @Param limit query int false "Items per page" default(10) minimum(1) maximum(100)
+// @Param search query string false "Search users by name or email"
+// @Success 200 {object} UserListSuccessResponse
+// @Failure 400 {object} UserErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 500 {object} UserErrorResponse
+// @Router /users [get]
 func (h *UserHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
@@ -141,7 +182,21 @@ func (h *UserHandler) GetAll(c *gin.Context) {
 	respondPaginated(c, data, page, limit, total)
 }
 
-// POST /users
+// Create godoc
+// @Summary Create a user
+// @Description Create a new user account. Only administrators can access this endpoint. Password hashes are never included in responses.
+// @Tags Users
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param request body createUserRequest true "User data"
+// @Success 201 {object} UserSuccessResponse
+// @Failure 400 {object} UserErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 409 {object} UserErrorResponse
+// @Failure 500 {object} UserErrorResponse
+// @Router /users [post]
 func (h *UserHandler) Create(c *gin.Context) {
 	var req createUserRequest
 
@@ -177,7 +232,23 @@ func (h *UserHandler) Create(c *gin.Context) {
 	)
 }
 
-// PUT /users/:id
+// Update godoc
+// @Summary Update a user
+// @Description Update a user's name, email, and role. Only administrators can access this endpoint. Password is not modified by this operation.
+// @Tags Users
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path int true "User ID"
+// @Param request body updateUserRequest true "Updated user data"
+// @Success 200 {object} UserSuccessResponse
+// @Failure 400 {object} UserErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 404 {object} UserErrorResponse
+// @Failure 409 {object} UserErrorResponse
+// @Failure 500 {object} UserErrorResponse
+// @Router /users/{id} [put]
 func (h *UserHandler) Update(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -222,7 +293,23 @@ func (h *UserHandler) Update(c *gin.Context) {
 	)
 }
 
-// PATCH /users/:id/status
+// UpdateStatus godoc
+// @Summary Update user status
+// @Description Activate or deactivate a user account. Only administrators can access this endpoint. Administrators cannot deactivate themselves or deactivate the last active administrator.
+// @Tags Users
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path int true "User ID"
+// @Param request body updateUserStatusRequest true "New user status"
+// @Success 200 {object} UserSimpleSuccessResponse
+// @Failure 400 {object} UserErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} UserErrorResponse
+// @Failure 404 {object} UserErrorResponse
+// @Failure 409 {object} UserErrorResponse
+// @Failure 500 {object} UserErrorResponse
+// @Router /users/{id}/status [patch]
 func (h *UserHandler) UpdateStatus(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -274,7 +361,7 @@ func (h *UserHandler) UpdateStatus(c *gin.Context) {
 	)
 }
 
-// Mengambil user ID dari context JWT middleware.
+// getCurrentUserID retrieves the user ID from the JWT middleware context.
 func getCurrentUserID(c *gin.Context) (int64, bool) {
 	value, exists := c.Get("user_id")
 	if !exists {
@@ -291,7 +378,7 @@ func getCurrentUserID(c *gin.Context) (int64, bool) {
 	}
 }
 
-// Error mapping
+// handleError maps service errors to HTTP responses.
 func (h *UserHandler) handleError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, service.ErrUserNotFound):

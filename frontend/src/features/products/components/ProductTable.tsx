@@ -8,8 +8,8 @@ import ActionButtons from "../../../shared/components/ActionButtons";
 import StatusBadge from "../../../shared/components/StatusBadge";
 import Pagination from "../../../shared/components/Pagination";
 
-import { useAuth } from "../../auth/context/auth.context";
 import { getPermissions } from "../../../lib/permissions";
+import { useAuth } from "../../auth/context/useAuth";
 
 interface ProductTableProps {
     products: Product[];

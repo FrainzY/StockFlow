@@ -9,8 +9,8 @@ import StockInDetailModal from "../components/StockInDetailModal";
 import StockInFormModal from "../components/StockInFormModal";
 import StockInTable from "../components/StockInTable";
 
-import { useAuth } from "../../auth/context/auth.context";
 import { getPermissions } from "../../../lib/permissions";
+import { useAuth } from "../../auth/context/useAuth";
 
 const StockInPage = () => {
     const { session } = useAuth();

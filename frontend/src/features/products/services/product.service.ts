@@ -3,22 +3,18 @@ import api from "../../../lib/api";
 import type {
     Product,
     ProductApiResponse,
-    ProductMeta,
+    ProductPagination,
     CreateProductRequest,
     UpdateProductRequest,
     UpdateProductStatusRequest,
+    ProductsParams,
 } from "../types/product.types";
-export interface GetProductsParams {
-    page?: number;
-    limit?: number;
-    search?: string;
-}
 
 export const getProducts = async (
-    params: GetProductsParams = {},
+    params: ProductsParams = {},
 ): Promise<{
     products: Product[];
-    meta: ProductMeta;
+    pagination: ProductPagination;
 }> => {
     const response = await api.get<ProductApiResponse<Product[]>>(
         "/products",
@@ -33,7 +29,7 @@ export const getProducts = async (
 
     return {
         products: response.data.data,
-        meta: response.data.meta,
+        pagination: response.data.pagination,
     };
 };
 

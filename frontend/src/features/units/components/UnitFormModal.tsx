@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 
 import { useCreateUnit, useUpdateUnit } from "../hooks/useUnitMutations";
@@ -10,14 +10,18 @@ interface UnitFormModalProps {
     unit?: Unit | null;
 }
 
+type FormSubmitEvent = Parameters<
+    NonNullable<React.ComponentProps<"form">["onSubmit"]>
+>[0];
+
 const UnitFormModal = ({
     onClose,
     unit,
 }: UnitFormModalProps) => {
     const { showToast } = useToast();
 
-    const [name, setName] = useState("");
-    const [symbol, setSymbol] = useState("");
+    const [name, setName] = useState(() => unit?.name ?? "");
+    const [symbol, setSymbol] = useState(() => unit?.symbol ?? "");
     const [errorMessage, setErrorMessage] = useState("");
 
     const createUnitMutation = useCreateUnit();
@@ -29,19 +33,7 @@ const UnitFormModal = ({
         createUnitMutation.isPending ||
         updateUnitMutation.isPending;
 
-    useEffect(() => {
-        if (unit) {
-            setName(unit.name);
-            setSymbol(unit.symbol);
-        } else {
-            setName("");
-            setSymbol("");
-        }
-
-        setErrorMessage("");
-    }, [unit]);
-
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: FormSubmitEvent) => {
         e.preventDefault();
 
         setErrorMessage("");

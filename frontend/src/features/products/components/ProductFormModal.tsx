@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 
 import { useCategories } from "../../categories/hooks/useCategories";
@@ -45,14 +45,14 @@ const ProductFormModal = ({
     const createProductMutation = useCreateProduct();
     const updateProductMutation = useUpdateProduct();
 
-    const [formData, setFormData] = useState({
-        sku: "",
-        name: "",
-        description: "",
-        category_id: "",
-        unit_id: "",
-        min_stock: "",
-    });
+    const [formData, setFormData] = useState(() => ({
+        sku: product?.sku ?? "",
+        name: product?.name ?? "",
+        description: product?.description ?? "",
+        category_id: product ? String(product.category_id) : "",
+        unit_id: product ? String(product.unit_id) : "",
+        min_stock: product ? String(product.min_stock) : "",
+    }));
 
     const [errors, setErrors] = useState({
         sku: "",
@@ -65,36 +65,6 @@ const ProductFormModal = ({
     const isPending =
         createProductMutation.isPending ||
         updateProductMutation.isPending;
-
-    useEffect(() => {
-        if (product) {
-            setFormData({
-                sku: product.sku,
-                name: product.name,
-                description: product.description,
-                category_id: String(product.category_id),
-                unit_id: String(product.unit_id),
-                min_stock: String(product.min_stock),
-            });
-        } else {
-            setFormData({
-                sku: "",
-                name: "",
-                description: "",
-                category_id: "",
-                unit_id: "",
-                min_stock: "",
-            });
-        }
-
-        setErrors({
-            sku: "",
-            name: "",
-            category_id: "",
-            unit_id: "",
-            min_stock: "",
-        });
-    }, [product]);
 
     const handleChange = (
         e: React.ChangeEvent<
@@ -182,7 +152,11 @@ const ProductFormModal = ({
         );
     };
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (
+        e: Parameters<
+            NonNullable<React.ComponentProps<"form">["onSubmit"]>
+        >[0],
+    ) => {
         e.preventDefault();
 
         if (!validateForm()) return;
@@ -196,41 +170,34 @@ const ProductFormModal = ({
             min_stock: Number(formData.min_stock),
         };
 
-        if (product) {
-            updateProductMutation.mutate(
-                {
+        try {
+            if (product) {
+                await updateProductMutation.mutateAsync({
                     id: product.id,
                     payload,
-                },
-                {
-                    onSuccess: () => {
-                        showToast(
-                            "Product updated successfully!",
-                            "success",
-                        );
-                        onCancelEdit();
-                    },
-                    onError: (error) => {
-                        showToast(getErrorMessage(error), "error");
-                    },
-                },
-            );
+                });
 
-            return;
-        }
+                showToast(
+                    "Product updated successfully!",
+                    "success",
+                );
+            } else {
+                await createProductMutation.mutateAsync(payload);
 
-        createProductMutation.mutate(payload, {
-            onSuccess: () => {
                 showToast(
                     "Product created successfully!",
                     "success",
                 );
-                onCancelEdit();
-            },
-            onError: (error) => {
-                showToast(getErrorMessage(error), "error");
-            },
-        });
+            }
+
+            onCancelEdit();
+        } catch (error) {
+            console.error("Gagal menyimpan produk:", error);
+
+            const message = getErrorMessage(error);
+
+            showToast(message, "error");
+        }
     };
 
     const inputClassName =
@@ -413,7 +380,7 @@ const ProductFormModal = ({
                                     <option value="">Select unit</option>
 
                                     {units
-                                        ?.filter((unit) => unit.is_active)
+                                        .filter((unit) => unit.is_active)
                                         .map((unit) => (
                                             <option
                                                 key={unit.id}

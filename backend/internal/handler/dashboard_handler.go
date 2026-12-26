@@ -22,6 +22,49 @@ func NewDashboardHandler(
 	}
 }
 
+type DashboardSummarySuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message" example:"Dashboard summary berhasil diambil"`
+	Data    any    `json:"data"`
+}
+
+type DashboardLowStockSuccessResponse struct {
+	Status     string `json:"status" example:"success"`
+	Message    string `json:"message" example:"Low stock products berhasil diambil"`
+	Data       any    `json:"data"`
+	Pagination struct {
+		Total  int64 `json:"total" example:"15"`
+		Limit  int   `json:"limit" example:"10"`
+		Offset int   `json:"offset" example:"0"`
+	} `json:"pagination"`
+}
+
+type DashboardRecentTransactionsSuccessResponse struct {
+	Status     string `json:"status" example:"success"`
+	Message    string `json:"message" example:"Recent transactions berhasil diambil"`
+	Data       any    `json:"data"`
+	Pagination struct {
+		Total  int64 `json:"total" example:"25"`
+		Limit  int   `json:"limit" example:"10"`
+		Offset int   `json:"offset" example:"0"`
+	} `json:"pagination"`
+}
+
+type DashboardErrorResponse struct {
+	Status  string `json:"status" example:"error"`
+	Message string `json:"message" example:"Terjadi kesalahan saat mengambil dashboard data"`
+}
+
+// GetSummary godoc
+// @Summary Get dashboard summary
+// @Description Retrieve inventory and transaction summary statistics for the dashboard.
+// @Tags Dashboard
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} DashboardSummarySuccessResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} DashboardErrorResponse
+// @Router /dashboard/summary [get]
 func (h *DashboardHandler) GetSummary(c *gin.Context) {
 	summary, err := h.dashboardService.GetSummary(
 		c.Request.Context(),
@@ -45,6 +88,19 @@ func (h *DashboardHandler) GetSummary(c *gin.Context) {
 	)
 }
 
+// GetLowStock godoc
+// @Summary Get low stock products
+// @Description Retrieve products whose inventory quantity is below their minimum stock threshold. Supports pagination and optional search.
+// @Tags Dashboard
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Page number" default(1) minimum(1)
+// @Param limit query int false "Items per page" default(10) minimum(1) maximum(100)
+// @Param search query string false "Search low stock products"
+// @Success 200 {object} DashboardLowStockSuccessResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} DashboardErrorResponse
+// @Router /dashboard/low-stock [get]
 func (h *DashboardHandler) GetLowStock(c *gin.Context) {
 	limit, offset, search := parsePagination(c)
 
@@ -77,6 +133,18 @@ func (h *DashboardHandler) GetLowStock(c *gin.Context) {
 	})
 }
 
+// GetRecentTransactions godoc
+// @Summary Get recent transactions
+// @Description Retrieve recent inventory transactions with pagination.
+// @Tags Dashboard
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Page number" default(1) minimum(1)
+// @Param limit query int false "Items per page" default(10) minimum(1) maximum(100)
+// @Success 200 {object} DashboardRecentTransactionsSuccessResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} DashboardErrorResponse
+// @Router /dashboard/recent-transactions [get]
 func (h *DashboardHandler) GetRecentTransactions(c *gin.Context) {
 	limit, offset, _ := parsePagination(c)
 

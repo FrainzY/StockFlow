@@ -22,19 +22,54 @@ func NewUnitHandler(unitService *service.UnitService) *UnitHandler {
 }
 
 type createUnitRequest struct {
-	Name   string `json:"name"`
-	Symbol string `json:"symbol"`
+	Name   string `json:"name" example:"Kilogram"`
+	Symbol string `json:"symbol" example:"kg"`
 }
 
 type updateUnitRequest struct {
-	Name   string `json:"name"`
-	Symbol string `json:"symbol"`
+	Name   string `json:"name" example:"Gram"`
+	Symbol string `json:"symbol" example:"g"`
 }
 
 type updateUnitStatusRequest struct {
-	IsActive *bool `json:"is_active"`
+	IsActive *bool `json:"is_active" example:"true"`
 }
 
+type UnitSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message,omitempty" example:"Satuan berhasil dibuat"`
+	Data    any    `json:"data"`
+}
+
+type UnitListSuccessResponse struct {
+	Status     string `json:"status" example:"success"`
+	Data       any    `json:"data"`
+	Pagination struct {
+		Page       int   `json:"page" example:"1"`
+		Limit      int   `json:"limit" example:"10"`
+		Total      int64 `json:"total" example:"25"`
+		TotalPages int64 `json:"total_pages" example:"3"`
+	} `json:"pagination"`
+}
+
+type UnitErrorResponse struct {
+	Status  string `json:"status" example:"error"`
+	Message string `json:"message" example:"Satuan tidak ditemukan"`
+}
+
+// GetAll godoc
+// @Summary Get all units
+// @Description Retrieve a paginated list of units.
+// @Tags Units
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Page number" default(1) minimum(1)
+// @Param limit query int false "Items per page" default(10) minimum(1)
+// @Success 200 {object} UnitListSuccessResponse
+// @Failure 400 {object} UnitErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} UnitErrorResponse
+// @Router /units [get]
 func (h *UnitHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
@@ -61,6 +96,19 @@ func (h *UnitHandler) GetAll(c *gin.Context) {
 	respondPaginated(c, units, page, limit, total)
 }
 
+// GetByID godoc
+// @Summary Get unit by ID
+// @Description Retrieve unit details by its ID.
+// @Tags Units
+// @Security BearerAuth
+// @Produce json
+// @Param id path int true "Unit ID"
+// @Success 200 {object} UnitSuccessResponse
+// @Failure 400 {object} UnitErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 404 {object} UnitErrorResponse
+// @Failure 500 {object} UnitErrorResponse
+// @Router /units/{id} [get]
 func (h *UnitHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -77,6 +125,20 @@ func (h *UnitHandler) GetByID(c *gin.Context) {
 	respondSuccess(c, http.StatusOK, "", unit)
 }
 
+// Create godoc
+// @Summary Create a unit
+// @Description Create a new unit of measurement.
+// @Tags Units
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param request body createUnitRequest true "Unit data"
+// @Success 201 {object} UnitSuccessResponse
+// @Failure 400 {object} UnitErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 500 {object} UnitErrorResponse
+// @Router /units [post]
 func (h *UnitHandler) Create(c *gin.Context) {
 	var req createUnitRequest
 
@@ -103,6 +165,22 @@ func (h *UnitHandler) Create(c *gin.Context) {
 	)
 }
 
+// Update godoc
+// @Summary Update a unit
+// @Description Update an existing unit of measurement.
+// @Tags Units
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path int true "Unit ID"
+// @Param request body updateUnitRequest true "Updated unit data"
+// @Success 200 {object} UnitSuccessResponse
+// @Failure 400 {object} UnitErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 404 {object} UnitErrorResponse
+// @Failure 500 {object} UnitErrorResponse
+// @Router /units/{id} [put]
 func (h *UnitHandler) Update(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -136,6 +214,22 @@ func (h *UnitHandler) Update(c *gin.Context) {
 	)
 }
 
+// UpdateStatus godoc
+// @Summary Update unit status
+// @Description Activate or deactivate a unit.
+// @Tags Units
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path int true "Unit ID"
+// @Param request body updateUnitStatusRequest true "Unit status"
+// @Success 200 {object} UnitSuccessResponse
+// @Failure 400 {object} UnitErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 404 {object} UnitErrorResponse
+// @Failure 500 {object} UnitErrorResponse
+// @Router /units/{id}/status [patch]
 func (h *UnitHandler) UpdateStatus(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {

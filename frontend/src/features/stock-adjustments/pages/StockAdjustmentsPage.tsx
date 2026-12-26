@@ -9,7 +9,7 @@ import StockAdjustmentsTable from "../components/StockAdjustmentsTable";
 
 import SearchInput from "../../../shared/components/SearchInput";
 import { getPermissions } from "../../../lib/permissions";
-import { useAuth } from "../../auth/context/auth.context";
+import { useAuth } from "../../auth/context/useAuth";
 
 const StockAdjustmentsPage = () => {
     const { session } = useAuth();

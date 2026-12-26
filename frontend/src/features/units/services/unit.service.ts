@@ -6,12 +6,8 @@ import type {
     CreateUnitRequest,
     UpdateUnitRequest,
     UpdateUnitStatusRequest,
+    GetUnitsParams
 } from "../types/unit.types";
-
-interface GetUnitsParams {
-    page: number;
-    limit: number;
-}
 
 export const getUnits = async (
     params: GetUnitsParams

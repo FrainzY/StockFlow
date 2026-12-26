@@ -24,17 +24,63 @@ func NewStockInHandler(stockInService *service.StockInService) *StockInHandler {
 }
 
 type createStockInRequest struct {
-	DestinationWarehouseID int64               `json:"destination_warehouse_id" binding:"required,gt=0"`
-	Reason                 string              `json:"reason"`
-	Notes                  string              `json:"notes"`
+	DestinationWarehouseID int64               `json:"destination_warehouse_id" binding:"required,gt=0" example:"1"`
+	Reason                 string              `json:"reason" example:"Restock from supplier"`
+	Notes                  string              `json:"notes" example:"Monthly inventory replenishment"`
 	Items                  []createStockInItem `json:"items" binding:"required,min=1,max=100,dive"`
 }
 
 type createStockInItem struct {
-	ProductID int64           `json:"product_id" binding:"required,gt=0"`
-	Quantity  decimal.Decimal `json:"quantity" binding:"required"`
+	ProductID int64           `json:"product_id" binding:"required,gt=0" example:"1"`
+	Quantity  decimal.Decimal `json:"quantity" binding:"required" swaggertype:"string" example:"25.50"`
 }
 
+type StockInCreateSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message" example:"Stock in berhasil dibuat"`
+	Data    struct {
+		TransactionID int64 `json:"transaction_id" example:"15"`
+	} `json:"data"`
+}
+
+type StockInSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message,omitempty"`
+	Data    any    `json:"data"`
+}
+
+type StockInListSuccessResponse struct {
+	Status     string `json:"status" example:"success"`
+	Data       any    `json:"data"`
+	Pagination struct {
+		Page       int   `json:"page" example:"1"`
+		Limit      int   `json:"limit" example:"10"`
+		Total      int64 `json:"total" example:"25"`
+		TotalPages int64 `json:"total_pages" example:"3"`
+	} `json:"pagination"`
+}
+
+type StockInErrorResponse struct {
+	Status  string `json:"status" example:"error"`
+	Message string `json:"message" example:"Warehouse tidak ditemukan"`
+}
+
+// Create godoc
+// @Summary Create a stock in transaction
+// @Description Record incoming stock into a destination warehouse. Each transaction must contain between 1 and 100 items. Duplicate products in the same transaction are not allowed.
+// @Tags Stock In
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param request body createStockInRequest true "Stock in transaction data"
+// @Success 201 {object} StockInCreateSuccessResponse
+// @Failure 400 {object} StockInErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 404 {object} StockInErrorResponse
+// @Failure 422 {object} StockInErrorResponse
+// @Failure 500 {object} StockInErrorResponse
+// @Router /stock-in [post]
 func (h *StockInHandler) Create(c *gin.Context) {
 	var req createStockInRequest
 
@@ -102,6 +148,20 @@ func (h *StockInHandler) Create(c *gin.Context) {
 	)
 }
 
+// GetAll godoc
+// @Summary Get all stock in transactions
+// @Description Retrieve a paginated list of stock in transactions with optional search.
+// @Tags Stock In
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Page number" default(1) minimum(1)
+// @Param limit query int false "Items per page" default(10) minimum(1)
+// @Param search query string false "Search stock in transactions"
+// @Success 200 {object} StockInListSuccessResponse
+// @Failure 400 {object} StockInErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} StockInErrorResponse
+// @Router /stock-in [get]
 func (h *StockInHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
@@ -160,6 +220,19 @@ func (h *StockInHandler) GetAll(c *gin.Context) {
 	)
 }
 
+// GetByID godoc
+// @Summary Get stock in transaction by ID
+// @Description Retrieve stock in transaction details, including its items.
+// @Tags Stock In
+// @Security BearerAuth
+// @Produce json
+// @Param id path int true "Stock in transaction ID"
+// @Success 200 {object} StockInSuccessResponse
+// @Failure 400 {object} StockInErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 404 {object} StockInErrorResponse
+// @Failure 500 {object} StockInErrorResponse
+// @Router /stock-in/{id} [get]
 func (h *StockInHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {

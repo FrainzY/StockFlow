@@ -1,0 +1,3406 @@
+basePath: /api/v1
+definitions:
+  handler.AuthErrorResponse:
+    properties:
+      message:
+        example: Email atau password salah
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.AuthSimpleSuccessResponse:
+    properties:
+      message:
+        example: Logout berhasil
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.AuthTokenSuccessResponse:
+    properties:
+      data:
+        $ref: '#/definitions/service.LoginResponse'
+      status:
+        example: success
+        type: string
+    type: object
+  handler.AuthUserSuccessResponse:
+    properties:
+      data:
+        $ref: '#/definitions/service.UserInfo'
+      status:
+        example: success
+        type: string
+    type: object
+  handler.CategoryErrorResponse:
+    properties:
+      message:
+        example: Kategori tidak ditemukan
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.CategoryListSuccessResponse:
+    properties:
+      data: {}
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 25
+            type: integer
+          total_pages:
+            example: 3
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.CategorySuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: Kategori berhasil dibuat
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.DashboardErrorResponse:
+    properties:
+      message:
+        example: Terjadi kesalahan saat mengambil dashboard data
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.DashboardLowStockSuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: Low stock products berhasil diambil
+        type: string
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          offset:
+            example: 0
+            type: integer
+          total:
+            example: 15
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.DashboardRecentTransactionsSuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: Recent transactions berhasil diambil
+        type: string
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          offset:
+            example: 0
+            type: integer
+          total:
+            example: 25
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.DashboardSummarySuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: Dashboard summary berhasil diambil
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.DatabaseHealthErrorResponse:
+    properties:
+      database:
+        example: disconnected
+        type: string
+      message:
+        example: database connection failed
+        type: string
+      status:
+        example: unhealthy
+        type: string
+    type: object
+  handler.DatabaseHealthSuccessResponse:
+    properties:
+      database:
+        example: connected
+        type: string
+      status:
+        example: ok
+        type: string
+    type: object
+  handler.HealthSuccessResponse:
+    properties:
+      message:
+        example: StockFlow API is running
+        type: string
+      status:
+        example: ok
+        type: string
+    type: object
+  handler.InventoryErrorResponse:
+    properties:
+      message:
+        example: Inventory tidak ditemukan
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.InventoryListSuccessResponse:
+    properties:
+      data: {}
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 25
+            type: integer
+          total_pages:
+            example: 3
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.InventorySuccessResponse:
+    properties:
+      data: {}
+      message:
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.NotificationErrorResponse:
+    properties:
+      message:
+        example: Notifikasi tidak ditemukan atau sudah dibaca
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.NotificationListSuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: Notifikasi berhasil diambil
+        type: string
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          offset:
+            example: 0
+            type: integer
+          total:
+            example: 15
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.NotificationMarkAllReadSuccessResponse:
+    properties:
+      data:
+        properties:
+          updated_count:
+            example: 5
+            type: integer
+        type: object
+      message:
+        example: Seluruh notifikasi berhasil ditandai sebagai dibaca
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.NotificationSimpleSuccessResponse:
+    properties:
+      message:
+        example: Notifikasi berhasil ditandai sebagai dibaca
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.NotificationUnreadCountSuccessResponse:
+    properties:
+      data:
+        properties:
+          unread_count:
+            example: 5
+            type: integer
+        type: object
+      message:
+        example: Jumlah notifikasi belum dibaca berhasil diambil
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.ProductErrorResponse:
+    properties:
+      message:
+        example: Produk tidak ditemukan
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.ProductListSuccessResponse:
+    properties:
+      data: {}
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 25
+            type: integer
+          total_pages:
+            example: 3
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.ProductSuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: Produk berhasil ditambahkan
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockAdjustmentCreateSuccessResponse:
+    properties:
+      data:
+        properties:
+          transaction_id:
+            example: 17
+            type: integer
+        type: object
+      message:
+        example: Stock adjustment berhasil dibuat
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockAdjustmentErrorResponse:
+    properties:
+      message:
+        example: Jumlah stok aktual tidak mengalami perubahan
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.StockAdjustmentListSuccessResponse:
+    properties:
+      data: {}
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 25
+            type: integer
+          total_pages:
+            example: 3
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockAdjustmentSuccessResponse:
+    properties:
+      data: {}
+      message:
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockInCreateSuccessResponse:
+    properties:
+      data:
+        properties:
+          transaction_id:
+            example: 15
+            type: integer
+        type: object
+      message:
+        example: Stock in berhasil dibuat
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockInErrorResponse:
+    properties:
+      message:
+        example: Warehouse tidak ditemukan
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.StockInListSuccessResponse:
+    properties:
+      data: {}
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 25
+            type: integer
+          total_pages:
+            example: 3
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockInSuccessResponse:
+    properties:
+      data: {}
+      message:
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockOutCreateSuccessResponse:
+    properties:
+      data:
+        properties:
+          transaction_id:
+            example: 16
+            type: integer
+        type: object
+      message:
+        example: Stock out berhasil dibuat
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockOutErrorResponse:
+    properties:
+      message:
+        example: Stok tidak mencukupi
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.StockOutListSuccessResponse:
+    properties:
+      data: {}
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 25
+            type: integer
+          total_pages:
+            example: 3
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockOutSuccessResponse:
+    properties:
+      data: {}
+      message:
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockTransferCreateSuccessResponse:
+    properties:
+      data:
+        properties:
+          transaction_id:
+            example: 18
+            type: integer
+        type: object
+      message:
+        example: Stock transfer berhasil dibuat
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockTransferErrorResponse:
+    properties:
+      message:
+        example: Stok tidak mencukupi
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.StockTransferListSuccessResponse:
+    properties:
+      data: {}
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 25
+            type: integer
+          total_pages:
+            example: 3
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.StockTransferSuccessResponse:
+    properties:
+      data: {}
+      message:
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.TransactionErrorResponse:
+    properties:
+      message:
+        example: Tipe transaksi tidak valid
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.TransactionListSuccessResponse:
+    properties:
+      data: {}
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 50
+            type: integer
+          total_pages:
+            example: 5
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.UnitErrorResponse:
+    properties:
+      message:
+        example: Satuan tidak ditemukan
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.UnitListSuccessResponse:
+    properties:
+      data: {}
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 25
+            type: integer
+          total_pages:
+            example: 3
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.UnitSuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: Satuan berhasil dibuat
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.UserErrorResponse:
+    properties:
+      message:
+        example: Email sudah digunakan
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.UserListSuccessResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/handler.userResponse'
+        type: array
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 25
+            type: integer
+          total_pages:
+            example: 3
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.UserSimpleSuccessResponse:
+    properties:
+      message:
+        example: Status user berhasil diperbarui
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.UserSuccessResponse:
+    properties:
+      data:
+        $ref: '#/definitions/handler.userResponse'
+      message:
+        example: User berhasil dibuat
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.WarehouseErrorResponse:
+    properties:
+      message:
+        example: Warehouse tidak ditemukan
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.WarehouseListSuccessResponse:
+    properties:
+      data: {}
+      pagination:
+        properties:
+          limit:
+            example: 10
+            type: integer
+          page:
+            example: 1
+            type: integer
+          total:
+            example: 25
+            type: integer
+          total_pages:
+            example: 3
+            type: integer
+        type: object
+      status:
+        example: success
+        type: string
+    type: object
+  handler.WarehouseSuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: Warehouse berhasil dibuat
+        type: string
+      status:
+        example: success
+        type: string
+    type: object
+  handler.createCategoryRequest:
+    properties:
+      description:
+        example: Electronic products and accessories
+        type: string
+      name:
+        example: Electronics
+        type: string
+    type: object
+  handler.createProductRequest:
+    properties:
+      category_id:
+        example: 1
+        type: integer
+      description:
+        example: Wireless mouse 2.4GHz
+        type: string
+      min_stock:
+        example: "10.00"
+        type: string
+      name:
+        example: Wireless Mouse
+        type: string
+      sku:
+        example: ELEC-001
+        type: string
+      unit_id:
+        example: 1
+        type: integer
+    type: object
+  handler.createStockAdjustmentItemRequest:
+    properties:
+      actual_quantity:
+        example: "12.50"
+        type: string
+      product_id:
+        example: 1
+        type: integer
+    required:
+    - actual_quantity
+    - product_id
+    type: object
+  handler.createStockAdjustmentRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/handler.createStockAdjustmentItemRequest'
+        maxItems: 100
+        minItems: 1
+        type: array
+      notes:
+        example: Stock discrepancy found during monthly audit
+        type: string
+      reason:
+        example: Physical stock count
+        type: string
+      warehouse_id:
+        example: 1
+        type: integer
+    required:
+    - items
+    - warehouse_id
+    type: object
+  handler.createStockInItem:
+    properties:
+      product_id:
+        example: 1
+        type: integer
+      quantity:
+        example: "25.50"
+        type: string
+    required:
+    - product_id
+    - quantity
+    type: object
+  handler.createStockInRequest:
+    properties:
+      destination_warehouse_id:
+        example: 1
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/handler.createStockInItem'
+        maxItems: 100
+        minItems: 1
+        type: array
+      notes:
+        example: Monthly inventory replenishment
+        type: string
+      reason:
+        example: Restock from supplier
+        type: string
+    required:
+    - destination_warehouse_id
+    - items
+    type: object
+  handler.createStockOutItem:
+    properties:
+      product_id:
+        example: 1
+        type: integer
+      quantity:
+        example: "5.50"
+        type: string
+    required:
+    - product_id
+    - quantity
+    type: object
+  handler.createStockOutRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/handler.createStockOutItem'
+        maxItems: 100
+        minItems: 1
+        type: array
+      notes:
+        example: Outgoing stock for customer delivery
+        type: string
+      reason:
+        example: Customer order
+        type: string
+      source_warehouse_id:
+        example: 1
+        type: integer
+    required:
+    - items
+    - source_warehouse_id
+    type: object
+  handler.createStockTransferItem:
+    properties:
+      product_id:
+        example: 1
+        type: integer
+      quantity:
+        example: "10.50"
+        type: string
+    required:
+    - product_id
+    - quantity
+    type: object
+  handler.createStockTransferRequest:
+    properties:
+      destination_warehouse_id:
+        example: 2
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/handler.createStockTransferItem'
+        maxItems: 100
+        minItems: 1
+        type: array
+      notes:
+        example: Transfer stock from Jakarta to Semarang
+        type: string
+      reason:
+        example: Warehouse stock relocation
+        type: string
+      source_warehouse_id:
+        example: 1
+        type: integer
+    required:
+    - destination_warehouse_id
+    - items
+    - source_warehouse_id
+    type: object
+  handler.createUnitRequest:
+    properties:
+      name:
+        example: Kilogram
+        type: string
+      symbol:
+        example: kg
+        type: string
+    type: object
+  handler.createUserRequest:
+    properties:
+      email:
+        example: john@example.com
+        type: string
+      name:
+        example: John Doe
+        type: string
+      password:
+        example: StrongPassword123
+        type: string
+      role:
+        enum:
+        - admin
+        - manager
+        - staff
+        example: staff
+        type: string
+      status:
+        enum:
+        - ACTIVE
+        - INACTIVE
+        example: ACTIVE
+        type: string
+    required:
+    - email
+    - name
+    - password
+    - role
+    type: object
+  handler.createWarehouseRequest:
+    properties:
+      code:
+        example: WH-JKT
+        type: string
+      location:
+        example: Jakarta, Indonesia
+        type: string
+      name:
+        example: Jakarta Warehouse
+        type: string
+    type: object
+  handler.forgotPasswordRequest:
+    properties:
+      email:
+        example: admin@stockflow.com
+        type: string
+    required:
+    - email
+    type: object
+  handler.loginRequest:
+    properties:
+      email:
+        example: admin@stockflow.com
+        type: string
+      password:
+        example: SecurePassword123
+        maxLength: 72
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  handler.refreshRequest:
+    properties:
+      refresh_token:
+        example: your_refresh_token
+        maxLength: 4096
+        type: string
+    required:
+    - refresh_token
+    type: object
+  handler.resetPasswordRequest:
+    properties:
+      new_password:
+        example: NewSecurePassword123
+        type: string
+      token:
+        example: your_password_reset_token
+        maxLength: 64
+        type: string
+    required:
+    - new_password
+    - token
+    type: object
+  handler.updateCategoryRequest:
+    properties:
+      description:
+        example: Computer accessories and peripherals
+        type: string
+      name:
+        example: Computer Accessories
+        type: string
+    type: object
+  handler.updateCategoryStatusRequest:
+    properties:
+      is_active:
+        example: true
+        type: boolean
+    type: object
+  handler.updateProductRequest:
+    properties:
+      category_id:
+        example: 1
+        type: integer
+      description:
+        example: Wireless mouse 2.4GHz
+        type: string
+      min_stock:
+        example: "10.00"
+        type: string
+      name:
+        example: Wireless Mouse
+        type: string
+      sku:
+        example: ELEC-001
+        type: string
+      unit_id:
+        example: 1
+        type: integer
+    type: object
+  handler.updateProductStatusRequest:
+    properties:
+      is_active:
+        example: true
+        type: boolean
+    type: object
+  handler.updateUnitRequest:
+    properties:
+      name:
+        example: Gram
+        type: string
+      symbol:
+        example: g
+        type: string
+    type: object
+  handler.updateUnitStatusRequest:
+    properties:
+      is_active:
+        example: true
+        type: boolean
+    type: object
+  handler.updateUserRequest:
+    properties:
+      email:
+        example: john@example.com
+        type: string
+      name:
+        example: John Doe
+        type: string
+      role:
+        enum:
+        - admin
+        - manager
+        - staff
+        example: manager
+        type: string
+    required:
+    - email
+    - name
+    - role
+    type: object
+  handler.updateUserStatusRequest:
+    properties:
+      status:
+        enum:
+        - ACTIVE
+        - INACTIVE
+        example: INACTIVE
+        type: string
+    required:
+    - status
+    type: object
+  handler.updateWarehouseRequest:
+    properties:
+      code:
+        example: WH-SMG
+        type: string
+      location:
+        example: Semarang, Indonesia
+        type: string
+      name:
+        example: Semarang Warehouse
+        type: string
+    type: object
+  handler.updateWarehouseStatusRequest:
+    properties:
+      is_active:
+        example: true
+        type: boolean
+    type: object
+  handler.userResponse:
+    properties:
+      created_at:
+        example: "2026-12-26T09:00:00Z"
+        type: string
+      email:
+        example: john@example.com
+        type: string
+      id:
+        example: 4
+        type: integer
+      name:
+        example: John Doe
+        type: string
+      role:
+        example: staff
+        type: string
+      status:
+        example: ACTIVE
+        type: string
+    type: object
+  service.LoginResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      refresh_token:
+        type: string
+      token_type:
+        type: string
+      user:
+        $ref: '#/definitions/service.UserInfo'
+    type: object
+  service.UserInfo:
+    properties:
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        type: string
+    type: object
+info:
+  contact:
+    name: StockFlow Development
+  description: REST API documentation for StockFlow Inventory & Warehouse Management
+    System.
+  termsOfService: http://swagger.io/terms/
+  title: StockFlow API
+  version: "1.0"
+paths:
+  /auth/forgot-password:
+    post:
+      consumes:
+      - application/json
+      description: Send password reset instructions if the email is registered. The
+        response does not reveal whether the email exists.
+      parameters:
+      - description: Registered email address
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.forgotPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.AuthSimpleSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+      summary: Request password reset
+      tags:
+      - Authentication
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticate user using email and password. Returns access token
+        and refresh token.
+      parameters:
+      - description: Login credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.AuthTokenSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+      summary: User login
+      tags:
+      - Authentication
+  /auth/logout:
+    post:
+      consumes:
+      - application/json
+      description: Revoke the provided refresh token. An already invalid or revoked
+        token is treated as a successful logout.
+      parameters:
+      - description: Refresh token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.refreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.AuthSimpleSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+      summary: User logout
+      tags:
+      - Authentication
+  /auth/me:
+    get:
+      description: Retrieve information about the currently authenticated user.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.AuthUserSuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get current authenticated user
+      tags:
+      - Authentication
+  /auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new access token and refresh token using a valid refresh
+        token. The old refresh token will be revoked.
+      parameters:
+      - description: Refresh token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.refreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.AuthTokenSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+      summary: Refresh access token
+      tags:
+      - Authentication
+  /auth/reset-password:
+    post:
+      consumes:
+      - application/json
+      description: Reset password using a valid password reset token. The new password
+        must contain 8 to 72 bytes.
+      parameters:
+      - description: Reset password information
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.resetPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.AuthSimpleSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+      summary: Reset user password
+      tags:
+      - Authentication
+  /categories:
+    get:
+      description: Retrieve a paginated list of categories with optional search.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search categories by name or description
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.CategoryListSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all categories
+      tags:
+      - Categories
+    post:
+      consumes:
+      - application/json
+      description: Create a new product category.
+      parameters:
+      - description: Category information
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.CategorySuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create category
+      tags:
+      - Categories
+  /categories/{id}:
+    get:
+      description: Retrieve detailed information about a category by its ID.
+      parameters:
+      - description: Category ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.CategorySuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get category by ID
+      tags:
+      - Categories
+    put:
+      consumes:
+      - application/json
+      description: Update an existing category's name and description.
+      parameters:
+      - description: Category ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Updated category information
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updateCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.CategorySuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update category
+      tags:
+      - Categories
+  /categories/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Activate or deactivate an existing category.
+      parameters:
+      - description: Category ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Category status
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updateCategoryStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.CategorySuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.CategoryErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update category status
+      tags:
+      - Categories
+  /dashboard/low-stock:
+    get:
+      description: Retrieve products whose inventory quantity is below their minimum
+        stock threshold. Supports pagination and optional search.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search low stock products
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.DashboardLowStockSuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.DashboardErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get low stock products
+      tags:
+      - Dashboard
+  /dashboard/recent-transactions:
+    get:
+      description: Retrieve recent inventory transactions with pagination.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.DashboardRecentTransactionsSuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.DashboardErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get recent transactions
+      tags:
+      - Dashboard
+  /dashboard/summary:
+    get:
+      description: Retrieve inventory and transaction summary statistics for the dashboard.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.DashboardSummarySuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.DashboardErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get dashboard summary
+      tags:
+      - Dashboard
+  /health:
+    get:
+      description: Check whether the StockFlow API is running.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.HealthSuccessResponse'
+      summary: Check API health
+      tags:
+      - Health
+  /health/db:
+    get:
+      description: Check whether the API can connect to PostgreSQL. The database ping
+        has a 3-second timeout.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.DatabaseHealthSuccessResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/handler.DatabaseHealthErrorResponse'
+      summary: Check database health
+      tags:
+      - Health
+  /inventory:
+    get:
+      description: Retrieve a paginated list of inventory with optional search.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search inventory by product or warehouse
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InventoryListSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all inventory
+      tags:
+      - Inventory
+  /inventory/{id}:
+    get:
+      description: Retrieve inventory details by its ID.
+      parameters:
+      - description: Inventory ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InventorySuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get inventory by ID
+      tags:
+      - Inventory
+  /inventory/product/{productId}:
+    get:
+      description: Retrieve inventory balances across warehouses for a specific product.
+      parameters:
+      - description: Product ID
+        in: path
+        name: productId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InventorySuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get inventory by product ID
+      tags:
+      - Inventory
+  /inventory/warehouse/{warehouseId}:
+    get:
+      description: Retrieve inventory balances for all products in a specific warehouse.
+      parameters:
+      - description: Warehouse ID
+        in: path
+        name: warehouseId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InventorySuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.InventoryErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get inventory by warehouse ID
+      tags:
+      - Inventory
+  /notifications:
+    get:
+      description: Retrieve notifications belonging to the authenticated user, with
+        pagination.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.NotificationListSuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.NotificationErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get user notifications
+      tags:
+      - Notifications
+  /notifications/{id}/read:
+    patch:
+      description: Mark one notification belonging to the authenticated user as read.
+        Returns 404 if the notification does not exist, belongs to another user, or
+        has already been read.
+      parameters:
+      - description: Notification ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.NotificationSimpleSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.NotificationErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.NotificationErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.NotificationErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Mark a notification as read
+      tags:
+      - Notifications
+  /notifications/read-all:
+    patch:
+      description: Mark all unread notifications belonging to the authenticated user
+        as read.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.NotificationMarkAllReadSuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.NotificationErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Mark all notifications as read
+      tags:
+      - Notifications
+  /notifications/unread-count:
+    get:
+      description: Retrieve the number of unread notifications belonging to the authenticated
+        user.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.NotificationUnreadCountSuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.NotificationErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get unread notification count
+      tags:
+      - Notifications
+  /products:
+    get:
+      description: Retrieve a paginated list of products with optional search.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search by product SKU or name
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.ProductListSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all products
+      tags:
+      - Products
+    post:
+      consumes:
+      - application/json
+      description: Create a new product with category, unit, and minimum stock information.
+      parameters:
+      - description: Product data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createProductRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.ProductSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a product
+      tags:
+      - Products
+  /products/{id}:
+    get:
+      description: Retrieve product details by its ID.
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.ProductSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get product by ID
+      tags:
+      - Products
+    put:
+      consumes:
+      - application/json
+      description: Update an existing product.
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Updated product data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updateProductRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.ProductSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a product
+      tags:
+      - Products
+  /products/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Activate or deactivate a product.
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Product status
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updateProductStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.ProductSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ProductErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update product status
+      tags:
+      - Products
+  /stock-adjustments:
+    get:
+      description: Retrieve a paginated list of stock adjustment transactions with
+        optional search.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search stock adjustment transactions
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentListSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all stock adjustment transactions
+      tags:
+      - Stock Adjustment
+    post:
+      consumes:
+      - application/json
+      description: Record a stock adjustment based on the actual physical quantity
+        in a warehouse. Each transaction must contain between 1 and 100 items. Duplicate
+        products in the same transaction are not allowed.
+      parameters:
+      - description: Stock adjustment transaction data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createStockAdjustmentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentCreateSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a stock adjustment transaction
+      tags:
+      - Stock Adjustment
+  /stock-adjustments/{id}:
+    get:
+      description: Retrieve stock adjustment transaction details, including its items.
+      parameters:
+      - description: Stock adjustment transaction ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockAdjustmentErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get stock adjustment transaction by ID
+      tags:
+      - Stock Adjustment
+  /stock-in:
+    get:
+      description: Retrieve a paginated list of stock in transactions with optional
+        search.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search stock in transactions
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.StockInListSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockInErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockInErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all stock in transactions
+      tags:
+      - Stock In
+    post:
+      consumes:
+      - application/json
+      description: Record incoming stock into a destination warehouse. Each transaction
+        must contain between 1 and 100 items. Duplicate products in the same transaction
+        are not allowed.
+      parameters:
+      - description: Stock in transaction data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createStockInRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.StockInCreateSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockInErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.StockInErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/handler.StockInErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockInErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a stock in transaction
+      tags:
+      - Stock In
+  /stock-in/{id}:
+    get:
+      description: Retrieve stock in transaction details, including its items.
+      parameters:
+      - description: Stock in transaction ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.StockInSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockInErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.StockInErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockInErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get stock in transaction by ID
+      tags:
+      - Stock In
+  /stock-out:
+    get:
+      description: Retrieve a paginated list of stock out transactions with optional
+        search.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search stock out transactions
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.StockOutListSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockOutErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockOutErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all stock out transactions
+      tags:
+      - Stock Out
+    post:
+      consumes:
+      - application/json
+      description: Record outgoing stock from a source warehouse. Each transaction
+        must contain between 1 and 100 items. Duplicate products in the same transaction
+        are not allowed.
+      parameters:
+      - description: Stock out transaction data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createStockOutRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.StockOutCreateSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockOutErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.StockOutErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.StockOutErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/handler.StockOutErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockOutErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a stock out transaction
+      tags:
+      - Stock Out
+  /stock-out/{id}:
+    get:
+      description: Retrieve stock out transaction details, including its items.
+      parameters:
+      - description: Stock out transaction ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.StockOutSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockOutErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.StockOutErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockOutErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get stock out transaction by ID
+      tags:
+      - Stock Out
+  /stock-transfers:
+    get:
+      description: Retrieve a paginated list of stock transfer transactions with optional
+        search. Page is normalized to a minimum of 1, and limit is normalized to a
+        range of 1–100.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search stock transfer transactions
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.StockTransferListSuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockTransferErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all stock transfer transactions
+      tags:
+      - Stock Transfer
+    post:
+      consumes:
+      - application/json
+      description: Transfer stock between two different warehouses. Each transaction
+        must contain between 1 and 100 items. Duplicate products in the same transaction
+        are not allowed.
+      parameters:
+      - description: Stock transfer transaction data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createStockTransferRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.StockTransferCreateSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockTransferErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.StockTransferErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.StockTransferErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/handler.StockTransferErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockTransferErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a stock transfer transaction
+      tags:
+      - Stock Transfer
+  /stock-transfers/{id}:
+    get:
+      description: Retrieve stock transfer transaction details, including its items.
+      parameters:
+      - description: Stock transfer transaction ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.StockTransferSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.StockTransferErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.StockTransferErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.StockTransferErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get stock transfer transaction by ID
+      tags:
+      - Stock Transfer
+  /transactions:
+    get:
+      description: Retrieve a paginated list of inventory transactions. Supports searching
+        and filtering by transaction type.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search transaction history
+        in: query
+        name: search
+        type: string
+      - description: Filter by transaction type
+        enum:
+        - IN
+        - OUT
+        - ADJUSTMENT
+        - TRANSFER
+        in: query
+        name: type
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.TransactionListSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.TransactionErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.TransactionErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get transaction history
+      tags:
+      - Transactions
+  /units:
+    get:
+      description: Retrieve a paginated list of units.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.UnitListSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all units
+      tags:
+      - Units
+    post:
+      consumes:
+      - application/json
+      description: Create a new unit of measurement.
+      parameters:
+      - description: Unit data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createUnitRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.UnitSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a unit
+      tags:
+      - Units
+  /units/{id}:
+    get:
+      description: Retrieve unit details by its ID.
+      parameters:
+      - description: Unit ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.UnitSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get unit by ID
+      tags:
+      - Units
+    put:
+      consumes:
+      - application/json
+      description: Update an existing unit of measurement.
+      parameters:
+      - description: Unit ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Updated unit data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updateUnitRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.UnitSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a unit
+      tags:
+      - Units
+  /units/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Activate or deactivate a unit.
+      parameters:
+      - description: Unit ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Unit status
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updateUnitStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.UnitSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.UnitErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update unit status
+      tags:
+      - Units
+  /users:
+    get:
+      description: Retrieve a paginated list of users with optional search. Only administrators
+        can access this endpoint.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search users by name or email
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.UserListSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all users
+      tags:
+      - Users
+    post:
+      consumes:
+      - application/json
+      description: Create a new user account. Only administrators can access this
+        endpoint. Password hashes are never included in responses.
+      parameters:
+      - description: User data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.UserSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a user
+      tags:
+      - Users
+  /users/{id}:
+    put:
+      consumes:
+      - application/json
+      description: Update a user's name, email, and role. Only administrators can
+        access this endpoint. Password is not modified by this operation.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Updated user data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.UserSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a user
+      tags:
+      - Users
+  /users/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Activate or deactivate a user account. Only administrators can
+        access this endpoint. Administrators cannot deactivate themselves or deactivate
+        the last active administrator.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: New user status
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updateUserStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.UserSimpleSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.UserErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update user status
+      tags:
+      - Users
+  /warehouses:
+    get:
+      description: Retrieve a paginated list of warehouses with optional search.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Search by warehouse code, name, or location
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.WarehouseListSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all warehouses
+      tags:
+      - Warehouses
+    post:
+      consumes:
+      - application/json
+      description: Create a new warehouse.
+      parameters:
+      - description: Warehouse data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createWarehouseRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.WarehouseSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a warehouse
+      tags:
+      - Warehouses
+  /warehouses/{id}:
+    get:
+      description: Retrieve warehouse details by its ID.
+      parameters:
+      - description: Warehouse ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.WarehouseSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get warehouse by ID
+      tags:
+      - Warehouses
+    put:
+      consumes:
+      - application/json
+      description: Update an existing warehouse.
+      parameters:
+      - description: Warehouse ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Updated warehouse data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updateWarehouseRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.WarehouseSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a warehouse
+      tags:
+      - Warehouses
+  /warehouses/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Activate or deactivate a warehouse.
+      parameters:
+      - description: Warehouse ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Warehouse status
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updateWarehouseStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.WarehouseSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.AuthErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.WarehouseErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update warehouse status
+      tags:
+      - Warehouses
+securityDefinitions:
+  BearerAuth:
+    description: 'Enter your JWT token using this format: Bearer <your_access_token>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

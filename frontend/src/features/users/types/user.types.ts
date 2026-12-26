@@ -17,14 +17,17 @@ export interface UserParams {
     search?: string;
 }
 
+export interface UserPagination {
+    page: number;
+    limit: number;
+    total: number;
+    total_pages: number;
+}
+
 export interface UserApiResponse {
     status: string;
     data: User[];
-    meta: {
-        page: number;
-        limit: number;
-        total: number;
-    };
+    pagination: UserPagination;
 }
 
 export interface CreateUserRequest {

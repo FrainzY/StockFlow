@@ -20,13 +20,9 @@ const TransactionDetailModal = ({
     onClose,
 }: TransactionDetailModalProps) => {
     const modalRef = useRef<HTMLDivElement>(null);
-    const closeButtonRef = useRef<HTMLButtonElement>(null);
-    const onCloseRef = useRef(onClose);
+    const closeButtonRef = useRef<HTMLButtonElement>(null);    
 
     const isOpen = transactionId !== null && transactionType !== null;
-
-    // Menjaga callback terbaru tanpa memasang ulang event listener.
-    onCloseRef.current = onClose;
 
     const {
         data,
@@ -111,7 +107,7 @@ const TransactionDetailModal = ({
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
                 event.preventDefault();
-                onCloseRef.current();
+                onClose();
                 return;
             }
 
@@ -161,7 +157,7 @@ const TransactionDetailModal = ({
 
             previousActiveElement?.focus();
         };
-    }, [isOpen]);
+    }, [isOpen, onClose]);
 
     // Transaction Item Quantity
     const renderItemQuantity = (

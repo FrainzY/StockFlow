@@ -10,7 +10,7 @@ import StockTransferFormModal from "../components/StockTransferFormModal";
 import StockTransfersTable from "../components/StockTransfersTable";
 
 import { getPermissions } from "../../../lib/permissions";
-import { useAuth } from "../../auth/context/auth.context";
+import { useAuth } from "../../auth/context/useAuth";
 
 const StockTransfersPage = () => {
     const { session } = useAuth();

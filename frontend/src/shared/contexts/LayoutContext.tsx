@@ -1,19 +1,6 @@
-import {
-    createContext,
-    useContext,
-    useState,
-    type ReactNode,
-} from "react";
+import { useState, type ReactNode } from "react";
 
-interface LayoutContextType {
-    isSidebarOpen: boolean;
-    openSidebar: () => void;
-    closeSidebar: () => void;
-}
-
-const LayoutContext = createContext<LayoutContextType | undefined>(
-    undefined,
-);
+import { LayoutContext } from "./layout-context";
 
 export const LayoutProvider = ({
     children,
@@ -36,16 +23,4 @@ export const LayoutProvider = ({
             {children}
         </LayoutContext.Provider>
     );
-};
-
-export const useLayout = () => {
-    const context = useContext(LayoutContext);
-
-    if (!context) {
-        throw new Error(
-            "useLayout harus digunakan di dalam LayoutProvider",
-        );
-    }
-
-    return context;
 };

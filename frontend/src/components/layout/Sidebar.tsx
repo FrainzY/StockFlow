@@ -16,9 +16,9 @@ import {
     X,
 } from "lucide-react";
 
-import { useAuth } from "../../features/auth/context/auth.context";
 import { getPermissions } from "../../lib/permissions";
-import { useLayout } from "../../shared/contexts/LayoutContext";
+import { useAuth } from "../../features/auth/context/useAuth";
+import { useLayout } from "../../shared/contexts/useLayout";
 
 const menuItems = [
     { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 
 import { useWarehouseMutations } from "../hooks/useWarehouseMutations";
@@ -7,12 +7,17 @@ import type {
     Warehouse,
     CreateWarehouseRequest,
 } from "../types/warehouse.types";
+
 import { useToast } from "../../../shared/hooks/useToast";
 
 interface WarehouseFormModalProps {
     warehouse: Warehouse | null;
     onClose: () => void;
 }
+
+type FormSubmitEvent = Parameters<
+    NonNullable<React.ComponentProps<"form">["onSubmit"]>
+>[0];
 
 const WarehouseFormModal = ({
     warehouse,
@@ -21,11 +26,11 @@ const WarehouseFormModal = ({
     const { showToast } = useToast();
     const isEdit = Boolean(warehouse);
 
-    const [formData, setFormData] = useState<CreateWarehouseRequest>({
-        code: "",
-        name: "",
-        location: "",
-    });
+    const [formData, setFormData] = useState<CreateWarehouseRequest>(() => ({
+        code: warehouse?.code ?? "",
+        name: warehouse?.name ?? "",
+        location: warehouse?.location ?? "",
+    }));
 
     const [error, setError] = useState("");
 
@@ -34,15 +39,8 @@ const WarehouseFormModal = ({
         updateWarehouse,
     } = useWarehouseMutations();
 
-    useEffect(() => {
-        if (warehouse) {
-            setFormData({
-                code: warehouse.code,
-                name: warehouse.name,
-                location: warehouse.location,
-            });
-        }
-    }, [warehouse]);
+    const isPending =
+        createWarehouse.isPending || updateWarehouse.isPending;
 
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement>,
@@ -57,9 +55,7 @@ const WarehouseFormModal = ({
         setError("");
     };
 
-    const handleSubmit = async (
-        e: React.FormEvent<HTMLFormElement>,
-    ) => {
+    const handleSubmit = async (e: FormSubmitEvent) => {
         e.preventDefault();
         setError("");
 
@@ -87,27 +83,22 @@ const WarehouseFormModal = ({
         } catch (err) {
             console.error("Gagal menyimpan warehouse:", err);
 
-            const message = (
-                err as {
-                    response?: {
-                        data?: {
-                            message?: string;
-                        };
+            const responseError = err as {
+                response?: {
+                    data?: {
+                        message?: string;
                     };
-                }
-            ).response?.data?.message;
+                };
+            };
 
             const errorMessage =
-                message ??
+                responseError.response?.data?.message ??
                 "Gagal menyimpan warehouse. Silakan periksa data dan coba lagi.";
 
             showToast(errorMessage, "error");
             setError(errorMessage);
         }
     };
-
-    const isPending =
-        createWarehouse.isPending || updateWarehouse.isPending;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4">

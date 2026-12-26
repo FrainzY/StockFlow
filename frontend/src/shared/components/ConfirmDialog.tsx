@@ -24,15 +24,14 @@ const ConfirmDialog = ({
 }: ConfirmDialogProps) => {
     const dialogRef = useRef<HTMLDivElement>(null);
     const cancelButtonRef = useRef<HTMLButtonElement>(null);
-    const onCancelRef = useRef(onCancel);
-
-    onCancelRef.current = onCancel;
 
     useEffect(() => {
         if (!isOpen) return;
 
         const previousActiveElement =
-            document.activeElement as HTMLElement | null;
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
 
         cancelButtonRef.current?.focus();
 
@@ -41,7 +40,7 @@ const ConfirmDialog = ({
                 event.preventDefault();
 
                 if (!isLoading) {
-                    onCancelRef.current();
+                    onCancel();
                 }
 
                 return;
@@ -84,7 +83,7 @@ const ConfirmDialog = ({
             document.removeEventListener("keydown", handleKeyDown);
             previousActiveElement?.focus();
         };
-    }, [isOpen, isLoading]);
+    }, [isOpen, isLoading, onCancel]);
 
     if (!isOpen) return null;
 

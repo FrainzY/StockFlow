@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Boxes, LoaderCircle, LogIn } from "lucide-react";
 
 import { useLogin } from "../hooks/useLogin";
-import { useAuth } from "../context/auth.context";
+import { useAuth } from "../context/useAuth";
 
 const LoginPage = () => {
     const navigate = useNavigate();

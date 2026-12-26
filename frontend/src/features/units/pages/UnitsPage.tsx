@@ -12,8 +12,8 @@ import UnitTable from "../components/UnitTable";
 import { useToast } from "../../../shared/hooks/useToast";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 
-import { useAuth } from "../../auth/context/auth.context";
 import { getPermissions } from "../../../lib/permissions";
+import { useAuth } from "../../auth/context/useAuth";
 
 const UnitsPage = () => {
     const { session } = useAuth();
@@ -50,8 +50,8 @@ const UnitsPage = () => {
     const updateUnitStatusMutation = useUpdateUnitStatus();
 
     const units = data?.data ?? [];
-    const total = data?.meta.total ?? 0;
-    const totalPages = Math.ceil(total / limit);
+    const total = data?.pagination.total ?? 0;
+    const totalPages = data?.pagination.total_pages ?? 0;
 
     const handleToggleStatus = (
         unitId: number,

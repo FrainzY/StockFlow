@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 
 import {
@@ -19,6 +19,10 @@ interface UserFormModalProps {
     user?: User | null;
 }
 
+type FormSubmitEvent = Parameters<
+    NonNullable<React.ComponentProps<"form">["onSubmit"]>
+>[0];
+
 const UserFormModal = ({
     onClose,
     user,
@@ -26,11 +30,15 @@ const UserFormModal = ({
     const { showToast } = useToast();
     const isEditMode = Boolean(user);
 
-    const [name, setName] = useState("");
-    const [email, setEmail] = useState("");
+    const [name, setName] = useState(() => user?.name ?? "");
+    const [email, setEmail] = useState(() => user?.email ?? "");
     const [password, setPassword] = useState("");
-    const [role, setRole] = useState<UserRole>("staff");
-    const [status, setStatus] = useState<UserStatus>("active");
+    const [role, setRole] = useState<UserRole>(
+        () => user?.role ?? "staff",
+    );
+    const [status, setStatus] = useState<UserStatus>(
+        () => user?.status ?? "active",
+    );
     const [validationError, setValidationError] = useState("");
 
     const createMutation = useCreateUser();
@@ -39,27 +47,7 @@ const UserFormModal = ({
     const isPending =
         createMutation.isPending || updateMutation.isPending;
 
-    useEffect(() => {
-        if (user) {
-            setName(user.name);
-            setEmail(user.email);
-            setRole(user.role);
-            setStatus(user.status);
-            setPassword("");
-        } else {
-            setName("");
-            setEmail("");
-            setPassword("");
-            setRole("staff");
-            setStatus("active");
-        }
-
-        setValidationError("");
-    }, [user]);
-
-    const handleSubmit = async (
-        e: React.FormEvent<HTMLFormElement>,
-    ) => {
+    const handleSubmit = async (e: FormSubmitEvent) => {
         e.preventDefault();
 
         const trimmedName = name.trim();
@@ -76,7 +64,9 @@ const UserFormModal = ({
         }
 
         if (!trimmedEmail || trimmedEmail.length > 150) {
-            setValidationError("Email wajib diisi dan maksimal 150 karakter.");
+            setValidationError(
+                "Email wajib diisi dan maksimal 150 karakter.",
+            );
             return;
         }
 

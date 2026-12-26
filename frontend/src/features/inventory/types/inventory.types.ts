@@ -14,16 +14,17 @@ export interface Inventory {
     updated_at: string;
 }
 
-export interface InventoryMeta {
+export interface InventoryPagination {
     page: number;
     limit: number;
     total: number;
+    total_pages: number;
 }
 
 export interface InventoryApiResponse {
     status: string;
     data: Inventory[];
-    meta: InventoryMeta;
+    pagination: InventoryPagination;
 }
 
 export interface InventoryDetailApiResponse {

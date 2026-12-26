@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 
 import {
@@ -21,8 +21,10 @@ const CategoryFormModal = ({
     const { showToast } = useToast();
     const isEditMode = Boolean(category);
 
-    const [name, setName] = useState("");
-    const [description, setDescription] = useState("");
+    const [name, setName] = useState(() => category?.name ?? "");
+    const [description, setDescription] = useState(
+        () => category?.description ?? "",
+    );
     const [validationError, setValidationError] = useState("");
 
     const createMutation = useCreateCategory();
@@ -31,19 +33,9 @@ const CategoryFormModal = ({
     const isPending =
         createMutation.isPending || updateMutation.isPending;
 
-    useEffect(() => {
-        if (category) {
-            setName(category.name);
-            setDescription(category.description);
-        } else {
-            setName("");
-            setDescription("");
-        }
-
-        setValidationError("");
-    }, [category]);
-
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (
+        e: Parameters<NonNullable<React.ComponentProps<"form">["onSubmit"]>>[0],
+    ) => {
         e.preventDefault();
 
         const trimmedName = name.trim();

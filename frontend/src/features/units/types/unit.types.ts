@@ -5,16 +5,22 @@ export interface Unit {
     is_active: boolean;
 }
 
-export interface UnitMeta {
+export interface GetUnitsParams {
+    page: number;
+    limit: number;
+}
+
+export interface UnitPagination {
     page: number;
     limit: number;
     total: number;
+    total_pages: number;
 }
 
 export interface UnitApiResponse<T> {
     status: string;
     data: T;
-    meta: UnitMeta;
+    pagination: UnitPagination;
 }
 
 export interface CreateUnitRequest {

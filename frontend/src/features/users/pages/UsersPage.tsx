@@ -9,8 +9,8 @@ import Pagination from "../../../shared/components/Pagination";
 import SearchInput from "../../../shared/components/SearchInput";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 import { useToast } from "../../../shared/hooks/useToast";
-import { useAuth } from "../../auth/context/auth.context";
 import UserFormModal from "../components/UserFormModal";
+import { useAuth } from "../../auth/context/useAuth";
 
 const UsersPage = () => {
     const { session } = useAuth();
@@ -53,8 +53,8 @@ const UsersPage = () => {
     });
 
     const users = data?.data ?? [];
-    const total = data?.meta.total ?? 0;
-    const totalPages = Math.ceil(total / limit);
+    const total = data?.pagination.total ?? 0;
+    const totalPages = data?.pagination.total_pages ?? 0;
 
     const handleToggleStatus = (user: User) => {
         if (!isAdmin) return;

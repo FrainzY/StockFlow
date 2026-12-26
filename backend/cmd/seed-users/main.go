@@ -83,7 +83,7 @@ func main() {
 		return
 	}
 
-	fmt.Print("Masukkan password (minimal 12 karakter): ")
+	fmt.Print("Masukkan password (minimal 8 karakter): ")
 	passwordBytes, err := term.ReadPassword(int(os.Stdin.Fd()))
 	fmt.Println()
 
@@ -104,8 +104,8 @@ func main() {
 	password := string(passwordBytes)
 	confirmPassword := string(confirmBytes)
 
-	if len(password) < 12 {
-		fmt.Println("Password minimal 12 karakter.")
+	if len(password) < 8 {
+		fmt.Println("Password minimal 8 karakter.")
 		return
 	}
 

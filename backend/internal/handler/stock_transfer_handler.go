@@ -26,18 +26,65 @@ func NewStockTransferHandler(
 }
 
 type createStockTransferRequest struct {
-	SourceWarehouseID      int64                     `json:"source_warehouse_id" binding:"required,gt=0"`
-	DestinationWarehouseID int64                     `json:"destination_warehouse_id" binding:"required,gt=0"`
-	Reason                 string                    `json:"reason"`
-	Notes                  string                    `json:"notes"`
+	SourceWarehouseID      int64                     `json:"source_warehouse_id" binding:"required,gt=0" example:"1"`
+	DestinationWarehouseID int64                     `json:"destination_warehouse_id" binding:"required,gt=0" example:"2"`
+	Reason                 string                    `json:"reason" example:"Warehouse stock relocation"`
+	Notes                  string                    `json:"notes" example:"Transfer stock from Jakarta to Semarang"`
 	Items                  []createStockTransferItem `json:"items" binding:"required,min=1,max=100,dive"`
 }
 
 type createStockTransferItem struct {
-	ProductID int64           `json:"product_id" binding:"required,gt=0"`
-	Quantity  decimal.Decimal `json:"quantity" binding:"required"`
+	ProductID int64           `json:"product_id" binding:"required,gt=0" example:"1"`
+	Quantity  decimal.Decimal `json:"quantity" binding:"required" swaggertype:"string" example:"10.50"`
 }
 
+type StockTransferCreateSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message" example:"Stock transfer berhasil dibuat"`
+	Data    struct {
+		TransactionID int64 `json:"transaction_id" example:"18"`
+	} `json:"data"`
+}
+
+type StockTransferSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message,omitempty"`
+	Data    any    `json:"data"`
+}
+
+type StockTransferListSuccessResponse struct {
+	Status     string `json:"status" example:"success"`
+	Data       any    `json:"data"`
+	Pagination struct {
+		Page       int   `json:"page" example:"1"`
+		Limit      int   `json:"limit" example:"10"`
+		Total      int64 `json:"total" example:"25"`
+		TotalPages int64 `json:"total_pages" example:"3"`
+	} `json:"pagination"`
+}
+
+type StockTransferErrorResponse struct {
+	Status  string `json:"status" example:"error"`
+	Message string `json:"message" example:"Stok tidak mencukupi"`
+}
+
+// Create godoc
+// @Summary Create a stock transfer transaction
+// @Description Transfer stock between two different warehouses. Each transaction must contain between 1 and 100 items. Duplicate products in the same transaction are not allowed.
+// @Tags Stock Transfer
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param request body createStockTransferRequest true "Stock transfer transaction data"
+// @Success 201 {object} StockTransferCreateSuccessResponse
+// @Failure 400 {object} StockTransferErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 404 {object} StockTransferErrorResponse
+// @Failure 409 {object} StockTransferErrorResponse
+// @Failure 422 {object} StockTransferErrorResponse
+// @Failure 500 {object} StockTransferErrorResponse
+// @Router /stock-transfers [post]
 func (h *StockTransferHandler) Create(c *gin.Context) {
 	var request createStockTransferRequest
 
@@ -105,6 +152,19 @@ func (h *StockTransferHandler) Create(c *gin.Context) {
 	)
 }
 
+// GetAll godoc
+// @Summary Get all stock transfer transactions
+// @Description Retrieve a paginated list of stock transfer transactions with optional search. Page is normalized to a minimum of 1, and limit is normalized to a range of 1–100.
+// @Tags Stock Transfer
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Page number" default(1) minimum(1)
+// @Param limit query int false "Items per page" default(10) minimum(1) maximum(100)
+// @Param search query string false "Search stock transfer transactions"
+// @Success 200 {object} StockTransferListSuccessResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} StockTransferErrorResponse
+// @Router /stock-transfers [get]
 func (h *StockTransferHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
@@ -166,6 +226,19 @@ func (h *StockTransferHandler) GetAll(c *gin.Context) {
 	)
 }
 
+// GetByID godoc
+// @Summary Get stock transfer transaction by ID
+// @Description Retrieve stock transfer transaction details, including its items.
+// @Tags Stock Transfer
+// @Security BearerAuth
+// @Produce json
+// @Param id path int true "Stock transfer transaction ID"
+// @Success 200 {object} StockTransferSuccessResponse
+// @Failure 400 {object} StockTransferErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 404 {object} StockTransferErrorResponse
+// @Failure 500 {object} StockTransferErrorResponse
+// @Router /stock-transfers/{id} [get]
 func (h *StockTransferHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {

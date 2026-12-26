@@ -1,40 +1,24 @@
 import {
-    createContext,
     useCallback,
-    useContext,
     useEffect,
     useMemo,
     useState,
     type ReactNode,
 } from "react";
 
-import type {
-    LoginResponse,
-    User,
-} from "../types/auth.types";
-
+import type { LoginResponse } from "../types/auth.types";
 import { logout as logoutService } from "../services/auth.service";
 
-interface AuthSession {
-    accessToken: string;
-    refreshToken: string;
-    user: User;
-}
-
-interface AuthContextValue {
-    session: AuthSession | null;
-    isAuthenticated: boolean;
-    setSession: (data: LoginResponse) => void;
-    logout: () => Promise<void>;
-}
+import {
+    AUTH_STORAGE_KEY,
+    AuthContext,
+    type AuthSession,
+    type AuthContextValue,
+} from "./auth-context";
 
 interface AuthProviderProps {
     children: ReactNode;
 }
-
-const AUTH_STORAGE_KEY = "stockflow_auth";
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 const removeStoredSession = (): void => {
     try {
@@ -44,9 +28,7 @@ const removeStoredSession = (): void => {
     }
 };
 
-const isValidStoredSession = (
-    value: unknown,
-): value is AuthSession => {
+const isValidStoredSession = (value: unknown): value is AuthSession => {
     if (typeof value !== "object" || value === null) {
         return false;
     }
@@ -127,11 +109,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     const logout = useCallback(async () => {
         const currentSession = session;
 
-        // Langsung akhiri session di sisi frontend.
         removeStoredSession();
         setSessionState(null);
 
-        // Setelah itu, cabut refresh token di backend.
         try {
             if (currentSession?.refreshToken) {
                 await logoutService(currentSession.refreshToken);
@@ -156,16 +136,4 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             {children}
         </AuthContext.Provider>
     );
-};
-
-export const useAuth = (): AuthContextValue => {
-    const context = useContext(AuthContext);
-
-    if (!context) {
-        throw new Error(
-            "useAuth harus digunakan di dalam AuthProvider",
-        );
-    }
-
-    return context;
 };

@@ -23,27 +23,63 @@ func NewProductHandler(productService *service.ProductService) *ProductHandler {
 }
 
 type createProductRequest struct {
-	SKU         string          `json:"sku"`
-	Name        string          `json:"name"`
-	Description string          `json:"description"`
-	CategoryID  int64           `json:"category_id"`
-	UnitID      int64           `json:"unit_id"`
-	MinStock    decimal.Decimal `json:"min_stock"`
+	SKU         string          `json:"sku" example:"ELEC-001"`
+	Name        string          `json:"name" example:"Wireless Mouse"`
+	Description string          `json:"description" example:"Wireless mouse 2.4GHz"`
+	CategoryID  int64           `json:"category_id" example:"1"`
+	UnitID      int64           `json:"unit_id" example:"1"`
+	MinStock    decimal.Decimal `json:"min_stock" swaggertype:"string" example:"10.00"`
 }
 
 type updateProductRequest struct {
-	SKU         string          `json:"sku"`
-	Name        string          `json:"name"`
-	Description string          `json:"description"`
-	CategoryID  int64           `json:"category_id"`
-	UnitID      int64           `json:"unit_id"`
-	MinStock    decimal.Decimal `json:"min_stock"`
+	SKU         string          `json:"sku" example:"ELEC-001"`
+	Name        string          `json:"name" example:"Wireless Mouse"`
+	Description string          `json:"description" example:"Wireless mouse 2.4GHz"`
+	CategoryID  int64           `json:"category_id" example:"1"`
+	UnitID      int64           `json:"unit_id" example:"1"`
+	MinStock    decimal.Decimal `json:"min_stock" swaggertype:"string" example:"10.00"`
 }
 
 type updateProductStatusRequest struct {
-	IsActive *bool `json:"is_active"`
+	IsActive *bool `json:"is_active" example:"true"`
 }
 
+type ProductSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message,omitempty" example:"Produk berhasil ditambahkan"`
+	Data    any    `json:"data"`
+}
+
+type ProductListSuccessResponse struct {
+	Status     string `json:"status" example:"success"`
+	Data       any    `json:"data"`
+	Pagination struct {
+		Page       int   `json:"page" example:"1"`
+		Limit      int   `json:"limit" example:"10"`
+		Total      int64 `json:"total" example:"25"`
+		TotalPages int64 `json:"total_pages" example:"3"`
+	} `json:"pagination"`
+}
+
+type ProductErrorResponse struct {
+	Status  string `json:"status" example:"error"`
+	Message string `json:"message" example:"Produk tidak ditemukan"`
+}
+
+// GetAll godoc
+// @Summary Get all products
+// @Description Retrieve a paginated list of products with optional search.
+// @Tags Products
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Page number" default(1) minimum(1)
+// @Param limit query int false "Items per page" default(10) minimum(1)
+// @Param search query string false "Search by product SKU or name"
+// @Success 200 {object} ProductListSuccessResponse
+// @Failure 400 {object} ProductErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} ProductErrorResponse
+// @Router /products [get]
 func (h *ProductHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
@@ -87,6 +123,19 @@ func (h *ProductHandler) GetAll(c *gin.Context) {
 	)
 }
 
+// GetByID godoc
+// @Summary Get product by ID
+// @Description Retrieve product details by its ID.
+// @Tags Products
+// @Security BearerAuth
+// @Produce json
+// @Param id path int true "Product ID"
+// @Success 200 {object} ProductSuccessResponse
+// @Failure 400 {object} ProductErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 404 {object} ProductErrorResponse
+// @Failure 500 {object} ProductErrorResponse
+// @Router /products/{id} [get]
 func (h *ProductHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -115,6 +164,20 @@ func (h *ProductHandler) GetByID(c *gin.Context) {
 	)
 }
 
+// Create godoc
+// @Summary Create a product
+// @Description Create a new product with category, unit, and minimum stock information.
+// @Tags Products
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param request body createProductRequest true "Product data"
+// @Success 201 {object} ProductSuccessResponse
+// @Failure 400 {object} ProductErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 500 {object} ProductErrorResponse
+// @Router /products [post]
 func (h *ProductHandler) Create(c *gin.Context) {
 	var req createProductRequest
 
@@ -149,6 +212,22 @@ func (h *ProductHandler) Create(c *gin.Context) {
 	)
 }
 
+// Update godoc
+// @Summary Update a product
+// @Description Update an existing product.
+// @Tags Products
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path int true "Product ID"
+// @Param request body updateProductRequest true "Updated product data"
+// @Success 200 {object} ProductSuccessResponse
+// @Failure 400 {object} ProductErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 404 {object} ProductErrorResponse
+// @Failure 500 {object} ProductErrorResponse
+// @Router /products/{id} [put]
 func (h *ProductHandler) Update(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -194,6 +273,22 @@ func (h *ProductHandler) Update(c *gin.Context) {
 	)
 }
 
+// UpdateStatus godoc
+// @Summary Update product status
+// @Description Activate or deactivate a product.
+// @Tags Products
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path int true "Product ID"
+// @Param request body updateProductStatusRequest true "Product status"
+// @Success 200 {object} ProductSuccessResponse
+// @Failure 400 {object} ProductErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 404 {object} ProductErrorResponse
+// @Failure 500 {object} ProductErrorResponse
+// @Router /products/{id}/status [patch]
 func (h *ProductHandler) UpdateStatus(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {

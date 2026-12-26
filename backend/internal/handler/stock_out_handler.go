@@ -24,17 +24,64 @@ func NewStockOutHandler(stockOutService *service.StockOutService) *StockOutHandl
 }
 
 type createStockOutRequest struct {
-	SourceWarehouseID int64                `json:"source_warehouse_id" binding:"required,gt=0"`
-	Reason            string               `json:"reason"`
-	Notes             string               `json:"notes"`
+	SourceWarehouseID int64                `json:"source_warehouse_id" binding:"required,gt=0" example:"1"`
+	Reason            string               `json:"reason" example:"Customer order"`
+	Notes             string               `json:"notes" example:"Outgoing stock for customer delivery"`
 	Items             []createStockOutItem `json:"items" binding:"required,min=1,max=100,dive"`
 }
 
 type createStockOutItem struct {
-	ProductID int64           `json:"product_id" binding:"required,gt=0"`
-	Quantity  decimal.Decimal `json:"quantity" binding:"required"`
+	ProductID int64           `json:"product_id" binding:"required,gt=0" example:"1"`
+	Quantity  decimal.Decimal `json:"quantity" binding:"required" swaggertype:"string" example:"5.50"`
 }
 
+type StockOutCreateSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message" example:"Stock out berhasil dibuat"`
+	Data    struct {
+		TransactionID int64 `json:"transaction_id" example:"16"`
+	} `json:"data"`
+}
+
+type StockOutSuccessResponse struct {
+	Status  string `json:"status" example:"success"`
+	Message string `json:"message,omitempty"`
+	Data    any    `json:"data"`
+}
+
+type StockOutListSuccessResponse struct {
+	Status     string `json:"status" example:"success"`
+	Data       any    `json:"data"`
+	Pagination struct {
+		Page       int   `json:"page" example:"1"`
+		Limit      int   `json:"limit" example:"10"`
+		Total      int64 `json:"total" example:"25"`
+		TotalPages int64 `json:"total_pages" example:"3"`
+	} `json:"pagination"`
+}
+
+type StockOutErrorResponse struct {
+	Status  string `json:"status" example:"error"`
+	Message string `json:"message" example:"Stok tidak mencukupi"`
+}
+
+// Create godoc
+// @Summary Create a stock out transaction
+// @Description Record outgoing stock from a source warehouse. Each transaction must contain between 1 and 100 items. Duplicate products in the same transaction are not allowed.
+// @Tags Stock Out
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param request body createStockOutRequest true "Stock out transaction data"
+// @Success 201 {object} StockOutCreateSuccessResponse
+// @Failure 400 {object} StockOutErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 403 {object} AuthErrorResponse
+// @Failure 404 {object} StockOutErrorResponse
+// @Failure 409 {object} StockOutErrorResponse
+// @Failure 422 {object} StockOutErrorResponse
+// @Failure 500 {object} StockOutErrorResponse
+// @Router /stock-out [post]
 func (h *StockOutHandler) Create(c *gin.Context) {
 	var req createStockOutRequest
 
@@ -102,6 +149,20 @@ func (h *StockOutHandler) Create(c *gin.Context) {
 	)
 }
 
+// GetAll godoc
+// @Summary Get all stock out transactions
+// @Description Retrieve a paginated list of stock out transactions with optional search.
+// @Tags Stock Out
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Page number" default(1) minimum(1)
+// @Param limit query int false "Items per page" default(10) minimum(1)
+// @Param search query string false "Search stock out transactions"
+// @Success 200 {object} StockOutListSuccessResponse
+// @Failure 400 {object} StockOutErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 500 {object} StockOutErrorResponse
+// @Router /stock-out [get]
 func (h *StockOutHandler) GetAll(c *gin.Context) {
 	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if err != nil {
@@ -160,6 +221,19 @@ func (h *StockOutHandler) GetAll(c *gin.Context) {
 	)
 }
 
+// GetByID godoc
+// @Summary Get stock out transaction by ID
+// @Description Retrieve stock out transaction details, including its items.
+// @Tags Stock Out
+// @Security BearerAuth
+// @Produce json
+// @Param id path int true "Stock out transaction ID"
+// @Success 200 {object} StockOutSuccessResponse
+// @Failure 400 {object} StockOutErrorResponse
+// @Failure 401 {object} AuthErrorResponse
+// @Failure 404 {object} StockOutErrorResponse
+// @Failure 500 {object} StockOutErrorResponse
+// @Router /stock-out/{id} [get]
 func (h *StockOutHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {

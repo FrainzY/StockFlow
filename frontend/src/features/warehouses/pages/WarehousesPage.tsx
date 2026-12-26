@@ -14,7 +14,7 @@ import { useToast } from "../../../shared/hooks/useToast";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 
 import { getPermissions } from "../../../lib/permissions";
-import { useAuth } from "../../auth/context/auth.context";
+import { useAuth } from "../../auth/context/useAuth";
 
 const WarehousesPage = () => {
     const { session } = useAuth();
@@ -67,11 +67,9 @@ const WarehousesPage = () => {
     }, [search]);
 
     const warehouses = data?.data ?? [];
-    const meta = data?.meta;
+    const pagination = data?.pagination;
 
-    const totalPages = meta
-        ? Math.ceil(meta.total / meta.limit)
-        : 1;
+    const totalPages = pagination?.total_pages ?? 1;
 
     // Create warehouse
     const handleAdd = () => {
@@ -204,7 +202,7 @@ const WarehousesPage = () => {
                 isPending={updateWarehouseStatus.isPending}
                 page={page}
                 limit={limit}
-                total={meta?.total ?? 0}
+                total={pagination?.total ?? 0}
                 totalPages={totalPages}
                 onEdit={handleEdit}
                 onToggleStatus={handleToggleStatus}

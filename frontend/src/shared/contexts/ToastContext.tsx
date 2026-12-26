@@ -1,29 +1,15 @@
 import {
-    createContext,
     useCallback,
     useRef,
     useState,
+    type ReactNode,
 } from "react";
 
-import type { ReactNode } from "react";
-
-export type ToastType = "success" | "error" | "warning" | "info";
-
-export interface ToastMessage {
-    id: number;
-    message: string;
-    type: ToastType;
-}
-
-interface ToastContextType {
-    showToast: (message: string, type?: ToastType) => void;
-    removeToast: (id: number) => void;
-    toasts: ToastMessage[];
-}
-
-export const ToastContext = createContext<ToastContextType | undefined>(
-    undefined,
-);
+import {
+    ToastContext,
+    type ToastMessage,
+    type ToastType,
+} from "./toast-context";
 
 interface ToastProviderProps {
     children: ReactNode;
@@ -39,14 +25,16 @@ export const ToastProvider = ({ children }: ToastProviderProps) => {
         (message: string, type: ToastType = "success") => {
             const id = nextId.current++;
 
-            setToasts((prev) => [
-                ...prev,
-                {
-                    id,
-                    message,
-                    type,
-                },
-            ].slice(-MAX_TOASTS));
+            setToasts((prev) =>
+                [
+                    ...prev,
+                    {
+                        id,
+                        message,
+                        type,
+                    },
+                ].slice(-MAX_TOASTS),
+            );
         },
         [],
     );

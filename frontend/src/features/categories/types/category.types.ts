@@ -5,16 +5,17 @@ export interface Category {
     is_active: boolean;
 }
 
-export interface CategoryMeta {
+export interface CategoryPagination {
     page: number;
     limit: number;
     total: number;
+    total_pages: number;
 }
 
 export interface CategoryApiResponse<T> {
     status: string;
     data: T;
-    meta: CategoryMeta;
+    pagination: CategoryPagination;
 }
 
 export interface CreateCategoryRequest {
@@ -29,4 +30,22 @@ export interface UpdateCategoryRequest {
 
 export interface UpdateCategoryStatusRequest {
     is_active: boolean;
+}
+
+export interface GetCategoriesParams {
+    page: number;
+    limit: number;
+    search: string;
+}
+
+export interface GetCategoriesResponse {
+    status: string;
+    data: Category[];
+    pagination: CategoryPagination;
+}
+
+export interface CategoryResponse {
+    status: string;
+    message?: string;
+    data: Category;
 }

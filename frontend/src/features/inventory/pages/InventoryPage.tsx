@@ -55,11 +55,9 @@ const InventoryPage = () => {
     } = useInventoryByWarehouseId(selectedWarehouseId ?? 0);
 
     const inventories = data?.data ?? [];
-    const meta = data?.meta;
+    const pagination = data?.pagination;
 
-    const totalPages = meta
-        ? Math.ceil(meta.total / meta.limit)
-        : 1;
+    const totalPages = pagination?.total_pages ?? 1;
 
     const handleViewProduct = (productId: number) => {
         setSelectedProductId(productId);
@@ -157,7 +155,7 @@ const InventoryPage = () => {
                 isError={isError}
                 page={page}
                 limit={limit}
-                total={meta?.total ?? 0}
+                total={pagination?.total ?? 0}
                 totalPages={totalPages}
                 onViewProduct={handleViewProduct}
                 onViewWarehouse={handleViewWarehouse}

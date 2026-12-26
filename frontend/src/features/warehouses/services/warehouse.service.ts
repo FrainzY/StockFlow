@@ -6,13 +6,8 @@ import type {
     CreateWarehouseRequest,
     UpdateWarehouseRequest,
     UpdateWarehouseStatusRequest,
+    WarehouseListParams
 } from "../types/warehouse.types";
-
-interface WarehouseListParams {
-    page: number;
-    limit: number;
-    search?: string;
-}
 
 export const getWarehouses = async (
     params: WarehouseListParams,
